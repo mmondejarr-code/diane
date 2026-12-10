@@ -1,0 +1,70 @@
+import { useState } from "react";
+import type { Entry } from "../lib/db";
+import { readPatterns } from "../lib/compose";
+
+interface P { title: string; reading: string; plant: string; question: string; evidence: string[]; counter: string[]; status: "holds" | "hunch" | "no_difference"; count: string }
+const NEED = 12;
+const STATUS = { holds: "Holds", hunch: "Diane is noticing…", no_difference: "Made no difference" };
+
+export default function Patterns({ entries }: { entries: Entry[] }) {
+  const [ps, setPs] = useState<P[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [open, setOpen] = useState<P | null>(null);
+  const byId = new Map(entries.map((e) => [e.id, e]));
+
+  async function read() {
+    setBusy(true); setErr(null);
+    try { setPs((await readPatterns(entries)).patterns); } catch (e: any) { setErr(e.message); }
+    setBusy(false);
+  }
+
+  if (entries.length < NEED) return (
+    <main className="paper patterns">
+      <h1>Patterns</h1>
+      <div className="empty">
+        <img src="/art/empty-patterns.webp" alt="A cracked hourglass with a plant growing from the sand" />
+        <p>Ask me again in a few weeks.</p>
+        <p className="fine">{entries.length} of {NEED} entries so far. Patterns need a record to stand on.</p>
+      </div>
+    </main>
+  );
+
+  if (open) return (
+    <main className="paper patterns">
+      <button className="link back" onClick={() => setOpen(null)}>‹ All patterns</button>
+      <img className={"plant big " + open.status} src={`/art/herb-${open.plant}.webp`} alt="" />
+      <p className="status">{STATUS[open.status]} · {open.count} entries</p>
+      <h1>{open.title}</h1>
+      <p className="reading">{open.reading}</p>
+      <p className="question">{open.question}</p>
+      <details><summary>Show me the entries ›</summary>
+        <ul className="evidence">
+          {open.evidence.map((id) => byId.get(id)).filter(Boolean).map((e) => <li key={e!.id}><b>{new Date(e!.created_at).toLocaleDateString()}</b> {e!.text}</li>)}
+          {open.counter.map((id) => byId.get(id)).filter(Boolean).map((e) => <li key={e!.id} className="counter"><b>{new Date(e!.created_at).toLocaleDateString()} · didn't fit</b> {e!.text}</li>)}
+        </ul>
+      </details>
+    </main>
+  );
+
+  return (
+    <main className="paper patterns">
+      <h1>Patterns</h1>
+      {!ps && !busy && <button className="btn red" onClick={read}>Read my patterns</button>}
+      {busy && <p className="sub">Diane is going through {entries.length} entries…</p>}
+      {err && <div className="empty"><img src="/art/empty-resting.webp" alt="A black cat asleep on an astrolabe" /><p>Give me a minute.</p><p className="fine">{err}</p></div>}
+      {ps && ps.length === 0 && <p className="sub">Nothing I'd stand behind yet. Keep going.</p>}
+      {ps && (
+        <div className="cards">
+          {ps.map((p) => (
+            <button key={p.title} className={"card " + p.status} onClick={() => setOpen(p)}>
+              <img className="plant" src={`/art/herb-${p.plant}.webp`} alt="" />
+              <span className="t">{p.title}</span>
+              <span className="c">{STATUS[p.status]} · {p.count}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </main>
+  );
+}

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Diane record screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#EDE3D0;text-decoration:none}a:hover{color:#FFFFFF}
+@keyframes reel{to{transform:rotate(360deg)}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 56px 28px 20px; background: #17110E; color: #EDE3D0; font-family: 'Courier Prime', monospace; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<div style="font-size: 13px; letter-spacing: 4px; font-weight: 700">DIANE</div>
+<div style="font-size: 12px; color: #B5A592">Entry no. 48</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 13px; color: #B5A592">Wed 9 Dec 2026 · 7:04 pm · Tepoztlán</div>
+<div style="font-size: 13px; color: #8FB39F">New Moon in Sagittarius</div>
+<h1 style="margin: 14px 0 0; font-family: 'Fraunces', serif; font-style: italic; font-weight: 400; font-size: 40px; line-height: 1.1">Diane, it's 7:04&nbsp;pm…</h1>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 16px">
+<div style="position: relative; width: 220px; height: 220px; display: flex; align-items: center; justify-content: center">
+<div aria-hidden="true" style="position: absolute; inset: 0; border-radius: 50%; border: 2px dashed #5A4638; animation: reel 24s linear infinite"></div>
+<button aria-label="Start recording" style="width: 164px; height: 164px; border-radius: 50%; border: none; background: {{accent}}; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 60px rgba(179,38,30,0.45)">
+<svg aria-hidden="true" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#EDE3D0" stroke-width="1.5" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>
+</button>
+</div>
+<div style="font-size: 13px; color: #B5A592">Tap to dictate</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<button style="height: 48px; border-radius: 6px; border: 1px solid #5A4638; background: transparent; color: #EDE3D0; font-family: inherit; font-size: 14px; cursor: pointer">Write instead</button>
+<button style="height: 48px; border-radius: 6px; border: 1px solid #5A4638; background: transparent; color: #EDE3D0; font-family: inherit; font-size: 14px; cursor: pointer">Attach audio</button>
+</div>
+<a href="Entry.dc.html" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: #241A15; border-radius: 6px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 12px; color: #B5A592">Last entry · this morning</div>
+<div style="font-family: 'Fraunces', serif; font-size: 17px">The meeting ran long</div>
+</div>
+<div aria-hidden="true" style="font-size: 18px; color: #B5A592">→</div>
+</a>
+<nav style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #3A2C23; padding-top: 6px">
+<a href="Main.dc.html" style="height: 44px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700">Log</a>
+<a href="Dream.dc.html" style="height: 44px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #B5A592">Dreams</a>
+<a href="Patterns.dc.html" style="height: 44px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #B5A592">Patterns</a>
+<a href="#" style="height: 44px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #B5A592">Ask</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#B3261E","options":["#B3261E","#8E1B2A","#C2452D"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#B3261E' };
+}
+}
+</script>
+</body>
+</html>

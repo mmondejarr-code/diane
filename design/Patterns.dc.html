@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Diane patterns</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#EDE3D0;text-decoration:none}a:hover{color:#FFFFFF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 56px 28px 20px; background: #17110E; color: #EDE3D0; font-family: 'Courier Prime', monospace; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 12px; letter-spacing: 2px; color: #B5A592">47 ENTRIES · 9 LUNAR CYCLES</div>
+<h1 style="margin: 0; font-family: 'Fraunces', serif; font-style: italic; font-weight: 400; font-size: 32px; line-height: 1.15">What the record shows</h1>
+</div>
+<sc-for list="{{ patterns }}" as="p" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: #241A15; border-radius: 6px">
+<div style="font-size: 12px; letter-spacing: 2px; color: {{ p.tagColor }}">{{ p.tag }}</div>
+<div style="font-family: 'Fraunces', serif; font-size: 19px; line-height: 1.25">{{ p.title }}</div>
+<div role="img" aria-label="{{ p.dotsLabel }}" style="display: flex; gap: 6px">
+<sc-for list="{{ p.dots }}" as="d" hint-placeholder-count="9">
+<div style="width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; border: 1px solid #B5A592; background: {{ d.fill }}"></div>
+</sc-for>
+</div>
+<div style="font-size: 13px; line-height: 1.4; color: #B5A592">{{ p.note }}</div>
+</div>
+</sc-for>
+<div style="font-size: 12px; line-height: 1.4; color: #B5A592">Diane counts. She does not predict.</div>
+<nav style="margin-top: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #3A2C23; padding-top: 6px">
+<a href="Main.dc.html" style="height: 44px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #B5A592">Log</a>
+<a href="Dream.dc.html" style="height: 44px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #B5A592">Dreams</a>
+<a href="Patterns.dc.html" style="height: 44px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700">Patterns</a>
+<a href="#" style="height: 44px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #B5A592">Ask</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const dots = (on, total) => Array.from({ length: total }, (_, i) => ({ fill: i < on ? '#EDE3D0' : 'transparent' }));
+return { patterns: [
+{ tag: 'RECURRING', tagColor: '#8FB39F', title: 'Tension noted near 7 of 9 full moons', dots: dots(7, 9), dotsLabel: '7 of 9', note: 'On other days: 11 of 38 entries.' },
+{ tag: 'DREAMS', tagColor: '#8FB39F', title: 'A house appears in 5 of 14 dreams', dots: dots(5, 14), dotsLabel: '5 of 14', note: 'Three of the five fell in a waning moon.' },
+{ tag: 'TOO EARLY TO SAY', tagColor: '#B5A592', title: 'Mercury retrograde: 2 of 6 entries mention confusion', dots: dots(2, 6), dotsLabel: '2 of 6', note: 'Not enough entries yet to call this a pattern.' }
+] };
+}
+}
+</script>
+</body>
+</html>
