@@ -39,7 +39,7 @@ export default function Capture({ kind, profile, onSaved, dark }: { kind: Entry[
       {busy && <p className="listening">Diane is reading…</p>}
       <div className="row">
         {!writing && !hasText && !busy && <button className="link" onClick={() => { setWriting(true); setTimeout(() => area.current?.focus(), 50); }}>Write instead</button>}
-        {hasText && !v.listening && !busy && <button className="btn red" onClick={save}>Save</button>}
+        {hasText && !v.listening && !busy && <button className="btn" onClick={save}>Save</button>}
       </div>
       {reply && <p className={"reply" + (reply.error ? " quiet" : "")}>{reply.text}</p>}
     </section>

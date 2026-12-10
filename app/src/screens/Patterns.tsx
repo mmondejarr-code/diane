@@ -2,6 +2,9 @@ import { useState } from "react";
 import type { Entry } from "../lib/db";
 import { readPatterns } from "../lib/compose";
 
+// Each pattern keeps its plant; the art comes later, the name and meaning now.
+const PLANT: Record<string, string> = { marigold: "Marigold · what you carry", rue: "Rue · boundaries", rosemary: "Rosemary · memory", lavender: "Lavender · sleep", yarrow: "Yarrow · the body", mugwort: "Mugwort · dreams", chamomile: "Chamomile · anxiety", sage: "Sage · endings", damiana: "Damiana · desire", passionflower: "Passionflower · a busy mind" };
+
 interface P { title: string; reading: string; plant: string; question: string; evidence: string[]; counter: string[]; status: "holds" | "hunch" | "no_difference"; count: string }
 const NEED = 12;
 const STATUS = { holds: "Holds", hunch: "Diane is noticing…", no_difference: "Made no difference" };
@@ -20,10 +23,9 @@ export default function Patterns({ entries }: { entries: Entry[] }) {
   }
 
   if (entries.length < NEED) return (
-    <main className="paper patterns">
+    <main className="page patterns">
       <h1>Patterns</h1>
       <div className="empty">
-        <img src="/art/empty-patterns.webp" alt="A cracked hourglass with a plant growing from the sand" />
         <p>Ask me again in a few weeks.</p>
         <p className="fine">{entries.length} of {NEED} entries so far. Patterns need a record to stand on.</p>
       </div>
@@ -31,9 +33,9 @@ export default function Patterns({ entries }: { entries: Entry[] }) {
   );
 
   if (open) return (
-    <main className="paper patterns">
+    <main className="page patterns">
       <button className="link back" onClick={() => setOpen(null)}>‹ All patterns</button>
-      <img className={"plant big " + open.status} src={`/art/herb-${open.plant}.webp`} alt="" />
+      <p className={"plant " + open.status}>{PLANT[open.plant]}</p>
       <p className="status">{STATUS[open.status]} · {open.count} entries</p>
       <h1>{open.title}</h1>
       <p className="reading">{open.reading}</p>
@@ -48,17 +50,17 @@ export default function Patterns({ entries }: { entries: Entry[] }) {
   );
 
   return (
-    <main className="paper patterns">
+    <main className="page patterns">
       <h1>Patterns</h1>
-      {!ps && !busy && <button className="btn red" onClick={read}>Read my patterns</button>}
+      {!ps && !busy && <button className="btn" onClick={read}>Read my patterns</button>}
       {busy && <p className="sub">Diane is going through {entries.length} entries…</p>}
-      {err && <div className="empty"><img src="/art/empty-resting.webp" alt="A black cat asleep on an astrolabe" /><p>Give me a minute.</p><p className="fine">{err}</p></div>}
+      {err && <div className="empty"><p>Give me a minute.</p><p className="fine">{err}</p></div>}
       {ps && ps.length === 0 && <p className="sub">Nothing I'd stand behind yet. Keep going.</p>}
       {ps && (
         <div className="cards">
           {ps.map((p) => (
             <button key={p.title} className={"card " + p.status} onClick={() => setOpen(p)}>
-              <img className="plant" src={`/art/herb-${p.plant}.webp`} alt="" />
+              <span className={"plant " + p.status}>{PLANT[p.plant]}</span>
               <span className="t">{p.title}</span>
               <span className="c">{STATUS[p.status]} · {p.count}</span>
             </button>

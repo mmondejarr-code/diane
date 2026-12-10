@@ -1,0 +1,109 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Diane · style explorations</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500&family=Space+Grotesk:wght@300;400;500&family=Instrument+Serif:ital@0;1&family=Syne:wght@600;800&family=Unbounded:wght@300;500&family=Fraunces:ital,opsz,wght@0,9..144,300;1,9..144,300&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#141414;color:#eee;font-family:Inter,sans-serif;padding:40px}
+h0{display:block;font:500 15px Inter;letter-spacing:.2em;text-transform:uppercase;color:#888;margin-bottom:28px}
+.grid{display:grid;grid-template-columns:repeat(3,390px);gap:44px 36px}
+.cell .label{margin-top:14px}.label b{font:500 18px Inter;color:#fff}.label p{font:14px/1.45 Inter;color:#9a9a9a;margin-top:4px;max-width:380px}
+.phone{width:390px;height:844px;border-radius:44px;overflow:hidden;position:relative;display:flex;flex-direction:column;align-items:center;padding:64px 28px 0;isolation:isolate}
+.phone>*{position:relative;z-index:2}
+.bg{position:absolute!important;inset:0;z-index:0!important}
+.top{align-self:flex-start;display:flex;gap:8px;align-items:center;font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.moon{width:14px;height:14px;border-radius:50%;border:1.5px solid currentColor}
+h1{align-self:flex-start;margin-top:34px;font-weight:400}
+.sub{align-self:flex-start;margin-top:10px}
+.orb{margin-top:auto;width:150px;height:150px;border-radius:50%;border:0}
+.write{margin-top:22px;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+.sky{margin-top:auto;margin-bottom:26px;font-size:13px;text-align:center}
+nav{width:calc(100% + 56px);display:flex;justify-content:space-around;padding:18px 10px 34px;font-size:14px}
+nav span.on{font-weight:600}
+
+/* 1 painted sky */
+.s1{color:#fff}
+.s1 .bg{background:linear-gradient(#2f5fb8 0%,#5f8fdc 35%,#a9c6ee 62%,#e6ecea 74%,#cfe0cf 78%)}
+.s1 h1{font:600 44px/1.05 'Cormorant Garamond',serif;text-shadow:0 2px 18px rgba(20,40,90,.35)}
+.s1 .sub{font:italic 500 21px 'Cormorant Garamond';opacity:.95}
+.s1 .top{background:rgba(255,255,255,.22);backdrop-filter:blur(10px);padding:7px 12px;border-radius:99px}
+.s1 .orb{background:radial-gradient(circle at 40% 35%,rgba(255,255,255,.9),rgba(255,255,255,.25) 45%,rgba(255,255,255,.08) 70%);box-shadow:0 0 0 1px rgba(255,255,255,.6),0 0 60px rgba(255,255,255,.55);backdrop-filter:blur(6px)}
+.s1 .write,.s1 .sky{color:#f4f8ef;text-shadow:0 1px 8px rgba(0,40,0,.45)}
+.s1 nav{background:rgba(255,255,255,.2);backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.35)}
+
+/* 2 deep night */
+.s2{color:#e9e4f2;font-family:'Space Grotesk'}
+.s2 .bg{background:radial-gradient(120% 70% at 50% 110%,#3a1f3f 0%,#140f24 45%,#07060c 80%)}
+.s2 h1{font:300 40px/1.1 'Space Grotesk';letter-spacing:-.02em}
+.s2 .sub{color:#9c93b3;font-size:17px}
+.s2 .top{color:#ff7a45}
+.s2 .orb{background:radial-gradient(circle,#ff7a45 0 6%,rgba(255,122,69,.35) 7%,transparent 32%),#0d0a16;box-shadow:0 0 0 1px rgba(255,122,69,.6),0 0 80px rgba(255,90,40,.35),inset 0 0 40px rgba(255,122,69,.15)}
+.s2 .write{color:#9c93b3}.s2 .sky{color:#6f6788;letter-spacing:.02em}
+.s2 nav{border-top:1px solid #241d36;color:#6f6788}.s2 nav .on{color:#ff7a45}
+
+/* 3 soft airy */
+.s3{color:#3b3a45}
+.s3 .bg{background:radial-gradient(90% 50% at 80% 0%,#ece6f6 0%,transparent 60%),radial-gradient(80% 40% at 0% 100%,#e3eee3 0%,transparent 60%),#f8f6f2}
+.s3 h1{font:400 50px/1 'Instrument Serif';letter-spacing:-.01em}
+.s3 h1 i{color:#8d7fb0}
+.s3 .sub{font:italic 20px 'Instrument Serif';color:#8a8794}
+.s3 .top{color:#8a8794}
+.s3 .orb{width:120px;height:120px;background:radial-gradient(circle at 35% 30%,#fff,#e8e1f5 55%,#d4cbea);box-shadow:0 20px 50px rgba(140,120,190,.35)}
+.s3 .write{color:#8a8794}.s3 .sky{color:#a19eab;font-style:italic;font-family:'Instrument Serif';font-size:17px}
+.s3 nav{color:#a19eab}.s3 nav .on{color:#3b3a45}
+
+/* 4 bold tarot */
+.s4{color:#f6e7c8;font-family:Syne}
+.s4 .bg{background:linear-gradient(#1d36b0 0 58%,#f0b232 58%)}
+.s4 .bg::after{content:"";position:absolute;left:50%;top:58%;width:330px;height:330px;transform:translate(-50%,-50%);border-radius:50%;background:repeating-conic-gradient(#f0b232 0 4deg,transparent 4deg 12deg);-webkit-mask:radial-gradient(circle,transparent 46%,#000 47% 70%,transparent 71%);mask:radial-gradient(circle,transparent 46%,#000 47% 70%,transparent 71%)}
+.s4 h1{font:800 38px/.95 Syne;text-transform:uppercase;letter-spacing:-.01em}
+.s4 .sub{font:600 16px Syne;color:#f0b232}
+.s4 .top{color:#f0b232;font-weight:600}
+.s4 .orb{margin-top:auto;transform:translateY(-14px);width:140px;height:140px;background:#9b1d14;box-shadow:0 0 0 6px #f6e7c8,0 0 0 12px #9b1d14}
+.s4 .write{color:#1d36b0;font-weight:600;margin-top:44px}.s4 .sky{color:#4a2a05;font-weight:600}
+.s4 nav{background:#9b1d14;color:#f6e7c8;font-weight:600;text-transform:uppercase;font-size:12px;letter-spacing:.08em}
+
+/* 5 y2k holo */
+.s5{color:#2a2550;font-family:Unbounded}
+.s5 .bg{background:linear-gradient(160deg,#d7e9ff 0%,#f6d6ff 35%,#d6fff0 65%,#fff1d0 100%)}
+.s5 h1{font:300 34px/1.12 Unbounded;letter-spacing:-.02em}
+.s5 .sub{font:300 13px Unbounded;color:#6a6390}
+.s5 .top{background:#fff8;padding:7px 12px;border-radius:99px;font-size:10px}
+.s5 .orb{background:radial-gradient(circle at 32% 28%,#fff 0 8%,transparent 22%),radial-gradient(circle at 60% 70%,#b9a7ff,transparent 55%),conic-gradient(from 200deg,#e9e9f2,#9ea7c4,#f7f7fb,#8a90a8,#e9e9f2);box-shadow:0 18px 40px rgba(110,90,200,.35),inset 0 -10px 30px rgba(80,60,160,.3)}
+.s5 .write{color:#6a6390;font-size:12px}.s5 .sky{color:#6a6390;font-size:11px}
+.s5 nav{width:auto;margin-bottom:28px;padding:12px 18px;gap:18px;background:#fffa;border-radius:99px;font-size:11px;box-shadow:0 8px 30px rgba(110,90,200,.2)}
+
+/* 6 desert dusk */
+.s6{color:#fff6ea;font-family:Fraunces}
+.s6 .bg{background:linear-gradient(#2b2150 0%,#6b3c78 28%,#c45f73 52%,#ef9a5d 70%,#f6cf9a 82%)}
+
+.s6 h1{font:300 42px/1.08 Fraunces;letter-spacing:-.02em}
+.s6 h1 i{font-style:italic}
+.s6 .sub{font:italic 300 18px Fraunces;opacity:.85}
+.s6 .orb{width:120px;height:170px;border-radius:60px 60px 0 0;background:linear-gradient(#ffe9c4,#f4b07a);box-shadow:0 0 50px rgba(255,200,140,.6)}
+.s6 .write{color:#fff1dc}.s6 .sky{color:#5a2d2a;font-style:italic}
+.s6 nav{color:#7a3d34;background:#f6d4a6}.s6 nav .on{color:#2b2150}
+.dunes{position:absolute;left:0;right:0;bottom:0;z-index:1}
+</style></head><body>
+<h0>Diane · six directions for the Today screen</h0>
+<div class="grid" id="g"></div>
+<svg width="0" height="0" style="position:absolute"><filter id="cloud" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".008 .018" numOctaves="5" seed="7"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 2.4 -1.15"/><feGaussianBlur stdDeviation="1.2"/></filter></svg>
+<script>
+const S=[
+["s1","1 · Painted sky","Your reference: a luminous painted sky, open and full of light. Frosted glass, a glowing orb, an elegant serif. The sky changes with the hour and the weather.",
+ `<svg class="bg" viewBox="0 0 390 844" preserveAspectRatio="none"><rect width="390" height="560" filter="url(#cloud)"/><path d="M0 660 C80 630 140 640 200 655 S330 620 390 640 V844 H0Z" fill="#7aa35a"/><path d="M0 700 C90 670 170 690 250 700 S350 680 390 690 V844 H0Z" fill="#4f7d3a"/><rect y="640" width="390" height="70" fill="url(#mist)"/><defs><linearGradient id="mist" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#eef4ee" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs></svg>`,
+ "Good evening,<br>Miguel."],
+["s2","2 · Deep night","Nearly black, one ember accent, a clean modern sans. Stars are the only art. Calm, private, a little witchy.",`<div class="bg"><canvas id="stars" width="390" height="844"></canvas></div>`,"Good evening,<br>Miguel."],
+["s3","3 · Soft & airy","Pale, a lot of air, a soft lilac pearl for the mic. A gentle journal more than a mystic.",`<div class="bg"></div>`,"Good evening,<br><i>Miguel.</i>"],
+["s4","4 · Bold tarot","Flat color blocks, big type, a sun that's pure geometry. A modern tarot deck instead of an antique one.",`<div class="bg"></div>`,"Good<br>evening,<br>Miguel."],
+["s5","5 · Y2K holo","Iridescent pastels, a chrome orb, rounded everything. Playful and a bit cheeky, like her sass.",`<div class="bg"></div>`,"Good evening, Miguel ✦"],
+["s6","6 · Desert dusk","A warm gradient sky, a low sun, and an arch for the mic. Tulum at golden hour. Warm, sensual, quiet.",
+ `<div class="bg"><svg class="dunes" viewBox="0 0 390 300" preserveAspectRatio="none" style="height:300px"><path d="M0 120 C100 90 200 140 390 100 V300 H0Z" fill="#e7a873"/><path d="M0 170 C120 140 260 190 390 150 V300 H0Z" fill="#d48a5c"/></svg></div>`,"Good evening,<br><i>Miguel.</i>"]];
+document.getElementById('g').innerHTML=S.map(([c,t,d,bg,h])=>`<div class="cell"><div class="phone ${c}">${bg}
+<div class="top"><span class="moon"></span>New moon · Capricorn</div>
+<h1>${h}</h1><p class="sub">What's with you today?</p>
+<button class="orb"></button><a class="write">Write instead</a>
+<p class="sky">New moon in Capricorn, 3% lit. Full in 13 days.</p>
+<nav><span class="on">Today</span><span>Dreams</span><span>Entries</span><span>Patterns</span></nav></div>
+<div class="label"><b>${t}</b><p>${d}</p></div></div>`).join('');
+const cv=document.getElementById('stars'),x=cv.getContext('2d');let r=3;const R=()=>(r=(r*9301+49297)%233280)/233280;
+for(let i=0;i<260;i++){const a=R()*.8+.1;x.fillStyle=`rgba(255,240,230,${a*(1-i/400)})`;x.beginPath();x.arc(R()*390,R()*620,R()*1.3+.2,0,7);x.fill()}
+</script></body></html>

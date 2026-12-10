@@ -34,9 +34,51 @@ export interface Sky {
   nextFull: string;
   nextNew: string;
   retrograde: string[];
+  transits?: Transit[]; // to the natal chart, tightest first
+  eclipse?: string | null; // e.g. "Total lunar eclipse in 2 days"
 }
 
-export function skyAt(date = new Date()): Sky {
+export interface Transit { planet: Planet; aspect: Aspect; natal: string; orb: number }
+export type Aspect = "conjunct" | "sextile" | "square" | "trine" | "opposite";
+const ASPECTS: [Aspect, number][] = [["conjunct", 0], ["sextile", 60], ["square", 90], ["trine", 120], ["opposite", 180]];
+const ORB = (p: Planet) => (p === "Moon" ? 3 : 1.5);
+
+// Transiting planets in aspect to natal planets and angles, within a tight orb.
+export function transitsTo(chart: Chart, date = new Date()): Transit[] {
+  const natal: [string, number][] = chart.planets.map((p) => [p.name, p.lon]);
+  if (chart.asc != null) natal.push(["Ascendant", chart.asc]);
+  if (chart.mc != null) natal.push(["Midheaven", chart.mc]);
+  const out: Transit[] = [];
+  for (const planet of PLANETS) {
+    const lon = longitude(planet, date);
+    for (const [name, nlon] of natal) {
+      const sep = Math.abs(norm(lon - nlon + 180) - 180);
+      for (const [aspect, angle] of ASPECTS) {
+        const orb = Math.abs(sep - angle);
+        if (orb <= ORB(planet)) out.push({ planet, aspect, natal: name, orb: Math.round(orb * 10) / 10 });
+      }
+    }
+  }
+  return out.sort((a, b) => a.orb - b.orb);
+}
+
+// A lunar or solar eclipse within three days of the date.
+export function eclipseNear(date = new Date()): string | null {
+  const from = new Date(date.getTime() - 3 * 864e5);
+  const lunar = A.SearchLunarEclipse(from);
+  const solar = A.SearchGlobalSolarEclipse(from);
+  const near = [
+    { kind: `${cap(lunar.kind)} lunar eclipse`, at: lunar.peak.date },
+    { kind: `${cap(solar.kind)} solar eclipse`, at: solar.peak.date },
+  ].filter((e) => Math.abs(e.at.getTime() - date.getTime()) <= 3 * 864e5)
+    .sort((a, b) => a.at.getTime() - b.at.getTime())[0];
+  if (!near) return null;
+  const d = Math.round((near.at.getTime() - date.getTime()) / 864e5);
+  return `${near.kind} ${d === 0 ? "today" : d > 0 ? `in ${d === 1 ? "1 day" : d + " days"}` : `${-d === 1 ? "1 day" : -d + " days"} ago`}`;
+}
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+export function skyAt(date = new Date(), chart?: Chart | null): Sky {
   const moonPhase = A.MoonPhase(date);
   return {
     at: date.toISOString(),
@@ -48,6 +90,8 @@ export function skyAt(date = new Date()): Sky {
     nextFull: A.SearchMoonPhase(180, date, 40)!.date.toISOString(),
     nextNew: A.SearchMoonPhase(0, date, 40)!.date.toISOString(),
     retrograde: (["Mercury", "Venus", "Mars", "Jupiter", "Saturn"] as Planet[]).filter((p) => retro(p, date)),
+    transits: chart ? transitsTo(chart, date) : undefined,
+    eclipse: eclipseNear(date),
   };
 }
 

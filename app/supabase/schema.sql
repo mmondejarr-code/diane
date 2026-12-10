@@ -20,7 +20,8 @@ create table if not exists entries (
   sky jsonb not null,
   place jsonb,
   weather jsonb,
-  reply text
+  reply text,
+  signals jsonb                 -- mood, energy, themes, people, places, body, symbols, language
 );
 create index if not exists entries_user_time on entries (user_id, created_at desc);
 
@@ -29,3 +30,6 @@ alter table entries enable row level security;
 
 create policy "own profile" on profiles for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "own entries" on entries for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- If you ran an earlier version of this file, this adds what's new:
+alter table entries add column if not exists signals jsonb;

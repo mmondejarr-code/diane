@@ -17,7 +17,7 @@ Create an empty private repository called `diane`. The code goes there.
 2. Open **SQL Editor**, paste all of `supabase/schema.sql`, and run it.
 3. **Authentication → Providers → Google**: turn it on. It asks for a Google OAuth client ID and secret. Make them in Google Cloud Console (APIs & Services → Credentials → OAuth client ID, type "Web application"), with the redirect URL Supabase shows you.
 4. **Authentication → URL Configuration**: set the Site URL to your Vercel address once you have it (step 4).
-5. **Project Settings → API**: copy the Project URL and the anon public key.
+5. **Project Settings → API**: copy the Project URL, the anon public key, and the service_role key. The service_role key can do anything in the database: it goes only into Vercel, never into the app or a chat.
 
 ## 3. Claude API
 1. Create an account at console.anthropic.com (separate from claude.ai) and add some credit.
@@ -28,6 +28,7 @@ Create an empty private repository called `diane`. The code goes there.
 2. Add these environment variables:
    - `VITE_SUPABASE_URL` and `SUPABASE_URL`: the Supabase Project URL
    - `VITE_SUPABASE_ANON_KEY` and `SUPABASE_ANON_KEY`: the anon public key
+   - `SUPABASE_SERVICE_ROLE_KEY`: the service_role key (used only to delete an account on request)
    - `ANTHROPIC_API_KEY`: the Claude API key
 3. Deploy. Put the address it gives you into Supabase (step 2.4).
 

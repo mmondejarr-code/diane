@@ -41,7 +41,7 @@ export default function Onboarding({ initial, onDone }: { initial?: Profile | nu
   const rising = chart?.asc != null ? SIGNS[Math.floor(chart.asc / 30)] : null;
 
   return (
-    <main className="paper onboarding">
+    <main className="page onboarding">
       <ChartWheel chart={chart} />
       {!chart ? (
         <form onSubmit={submit} className="birth">
@@ -59,14 +59,14 @@ export default function Onboarding({ initial, onDone }: { initial?: Profile | nu
           {!place && hits.length > 0 && (
             <ul className="hits">{hits.map((h) => <li key={h.name + h.lat}><button type="button" onClick={() => { setPlace(h); setQ(h.name); setHits([]); }}>{h.name}</button></li>)}</ul>
           )}
-          <button className="btn red" disabled={!ready || saving}>{saving ? "Drawing your sky…" : "Draw my chart"}</button>
+          <button className="btn" disabled={!ready || saving}>{saving ? "Drawing your sky…" : "Draw my chart"}</button>
           <p className="fine">Your birth data is private to you and used only to read your chart.</p>
         </form>
       ) : (
         <div className="there">
           <h2>There you are, {name.trim()}.</h2>
           <p>Sun in {sun}, Moon in {moon}{rising ? `, rising ${rising}` : ""}. That's the sky you started under. From here on, I'll set your days against it.</p>
-          <button className="btn red" onClick={() => onDone({ name: name.trim(), birth_date: date, birth_time: noTime ? null : time, birth_place: place!, chart })}>Begin</button>
+          <button className="btn" onClick={() => onDone({ name: name.trim(), birth_date: date, birth_time: noTime ? null : time, birth_place: place!, chart })}>Begin</button>
         </div>
       )}
     </main>

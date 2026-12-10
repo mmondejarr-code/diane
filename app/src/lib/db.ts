@@ -13,6 +13,19 @@ export interface Entry {
   place?: Place | null;
   weather?: Weather | null;
   reply?: string | null;
+  signals?: Signals | null;
+}
+
+// What Diane pulls out of each entry. Patterns are built on these.
+export interface Signals {
+  mood: number;   // -2 very low .. 2 very good
+  energy: number; // -2 drained .. 2 wired
+  themes: string[];
+  people: string[];
+  places: string[];
+  body: string[];
+  symbols: string[]; // dream symbols, empty for day entries
+  language: string;  // e.g. "es", "en", "es+en"
 }
 
 export interface Profile {
@@ -95,10 +108,45 @@ export async function addEntry(e: Omit<Entry, "id" | "created_at">): Promise<Ent
   return data as Entry;
 }
 
-export async function setReply(id: string, reply: string) {
+export async function updateEntry(id: string, patch: Partial<Omit<Entry, "id">>) {
   if (demo) {
-    ls.set("entries", ls.get<Entry[]>("entries", []).map((x) => (x.id === id ? { ...x, reply } : x)));
+    ls.set("entries", ls.get<Entry[]>("entries", []).map((x) => (x.id === id ? { ...x, ...patch } : x))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at)));
     return;
   }
-  await supabase!.from("entries").update({ reply }).eq("id", id);
+  const { error } = await supabase!.from("entries").update(patch).eq("id", id);
+  if (error) throw error;
+}
+
+export async function deleteEntry(id: string) {
+  if (demo) return ls.set("entries", ls.get<Entry[]>("entries", []).filter((x) => x.id !== id));
+  const { error } = await supabase!.from("entries").delete().eq("id", id);
+  if (error) throw error;
+}
+
+// Everything Diane holds about this person, as one file.
+export async function exportAll() {
+  const [profile, entries] = await Promise.all([getProfile(), listEntries(100000)]);
+  return { exported_at: new Date().toISOString(), profile, entries };
+}
+
+// Deletes the account and everything in it. With Supabase this goes through the server, which holds the admin key.
+export async function deleteEverything(): Promise<string | null> {
+  if (demo) { Object.keys(localStorage).filter((k) => k.startsWith("diane:")).forEach((k) => localStorage.removeItem(k)); return null; }
+  const r = await fetch("/api/delete-account", { method: "POST", headers: { authorization: `Bearer ${await accessToken()}` } });
+  if (!r.ok) return (await r.json().catch(() => ({}))).error ?? "Couldn't delete right now.";
+  await supabase!.auth.signOut();
+  return null;
+}
+
+export async function sendPasswordReset(email: string): Promise<string | null> {
+  if (demo) return null;
+  const { error } = await supabase!.auth.resetPasswordForEmail(email, { redirectTo: location.origin });
+  return error?.message ?? null;
+}
+
+export async function setNewPassword(password: string): Promise<string | null> {
+  if (demo) return null;
+  const { error } = await supabase!.auth.updateUser({ password });
+  return error?.message ?? null;
 }

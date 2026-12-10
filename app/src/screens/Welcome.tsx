@@ -1,10 +1,18 @@
 import { useState } from "react";
-import { demo, signInWithEmail, signInWithGoogle } from "../lib/db";
+import { demo, sendPasswordReset, signInWithEmail, signInWithGoogle } from "../lib/db";
 
 export default function Welcome({ onIn }: { onIn: () => void }) {
   const [email, setEmail] = useState(false);
   const [create, setCreate] = useState(true);
   const [err, setErr] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+
+  async function reset(form: HTMLFormElement | null) {
+    const email = String(new FormData(form!).get("email") || "");
+    if (!email) return setErr("Type your email first.");
+    const e = await sendPasswordReset(email);
+    setErr(e); if (!e) setNote("Check your email for a link to set a new password.");
+  }
 
   async function submit(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault();
@@ -30,8 +38,10 @@ export default function Welcome({ onIn }: { onIn: () => void }) {
             <input name="email" type="email" placeholder="Email" required autoComplete="email" />
             <input name="password" type="password" placeholder="Password" required minLength={8} autoComplete={create ? "new-password" : "current-password"} />
             {err && <p className="err">{err}</p>}
+            {note && <p className="fine">{note}</p>}
             <button className="btn light">{create ? "Create account" : "Sign in"}</button>
             <button type="button" className="link" onClick={() => setCreate(!create)}>{create ? "I already have an account" : "I'm new here"}</button>
+            {!create && <button type="button" className="link" onClick={(e) => reset(e.currentTarget.form)}>Forgot your password?</button>}
           </form>
         )}
         {demo && <p className="fine">Demo mode: everything stays on this device.</p>}
