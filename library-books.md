@@ -5,7 +5,7 @@ Where the spec names only an author, the title shown is a suggestion and is mark
 
 Status:
 - **Free**: old enough to be public domain. Use an old edition or translation, such as Project Gutenberg's copy. A modern translation of an old book is usually still copyrighted.
-- **License**: copyrighted. It can go in only with a license from the publisher that covers use in an app. Without one, upload your own notes and summaries instead.
+- **License**: copyrighted, and covered by Miguel's license. When adding each one, record the license holder, the terms, and where the signed agreement is kept.
 
 Public domain depends on the country. In the United States, works published before 1931 are free as of 2026. Mexico protects works for the author's life plus 100 years, one of the longest terms anywhere. When in doubt, mark it License.
 
@@ -33,7 +33,7 @@ Tick a box once the book is in the library.
 | [ ] | Nasreddin Hodja tales | Traditional | Old collections only |
 | [ ] | Zen koans *(suggested source)* | Soyen Shaku, Sermons of a Buddhist Abbot | 1906. *Zen Flesh, Zen Bones* (1957): License |
 
-## License: copyrighted (license, or your own notes)
+## License: copyrighted, covered by your license
 
 | In | Book | Author |
 |---|---|---|
