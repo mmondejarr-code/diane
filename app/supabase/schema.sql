@@ -37,3 +37,45 @@ create policy "own entries" on entries for all using (auth.uid() = user_id) with
 alter table entries add column if not exists signals jsonb;
 alter table entries add column if not exists thread jsonb not null default '[]';
 alter table entries add column if not exists asking boolean not null default false;
+
+-- ---------- Diane's library (admin only) ----------
+-- No row-level policies on purpose: the app's users can't read or write these tables at all.
+-- Only the server reaches them, with the service_role key, after checking the caller is an admin.
+create table if not exists library_sources (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  title text not null,
+  author text,
+  edition text,
+  origin text,            -- where the copy came from
+  license text not null check (license in ('public_domain', 'licensed', 'own_notes')),
+  license_holder text,
+  terms text,             -- the license terms, or where the signed agreement is kept
+  passages int not null default 0
+);
+
+create table if not exists library_passages (
+  id bigint generated always as identity primary key,
+  source_id uuid not null references library_sources on delete cascade,
+  idx int not null,
+  page int,
+  text text not null,
+  tsv tsvector generated always as (to_tsvector('simple', text)) stored
+);
+create index if not exists library_passages_tsv on library_passages using gin (tsv);
+
+alter table library_sources enable row level security;
+alter table library_passages enable row level security;
+
+-- Keyword search: passages that share the most words with the query, best first.
+create or replace function search_library(q text, n int default 4)
+returns table (title text, author text, page int, text text)
+language sql stable as $$
+  select s.title, s.author, p.page, p.text
+  from library_passages p join library_sources s on s.id = p.source_id,
+       websearch_to_tsquery('simple', q) query
+  where p.tsv @@ query
+  order by ts_rank(p.tsv, query) desc
+  limit n;
+$$;
+revoke execute on function search_library(text, int) from public, anon, authenticated;

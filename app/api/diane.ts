@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CHARACTER } from "./_character";
 import { SIGNS } from "../src/lib/sky";
-import { client, MODEL, json, authorized, missingKey, line, textOf, type EntryIn } from "./_shared";
+import { client, MODEL, json, authorized, missingKey, line, textOf, searchLibrary, type EntryIn, type Passage } from "./_shared";
 
 const RULES = `
 ## In the app
@@ -21,6 +21,9 @@ Follow "Her questions". The entry may already have a conversation under it: your
 - If the entry is complete enough, the user sounds tired or done, or you already asked what matters, close warmly with no question and set asks to false.
 - Never repeat a question already answered. Build on what they just told you.
 - Keep each message short: a sentence of response, then the question.
+
+## Library
+You may be given passages from your library that share words with the entry. Use one only when it truly fits, name the book when you do ("as in *Title*"), and quote at most a sentence. Most replies use none.
 
 ## Signals
 Alongside the reply, read the new entry, including the user's answers in its conversation (not the older entries), for signals, used later to find patterns. Be literal: record only what the entry says or plainly shows.
@@ -58,18 +61,22 @@ const schema = {
 export async function POST(req: Request) {
   const noKey = missingKey(); if (noKey) return noKey;
   if (!(await authorized(req))) return json({ error: "Sign in first." }, 401);
-  const body = (await req.json()) as { entry: EntryIn; recent: EntryIn[]; profile?: any; sky?: any; tz?: string };
+  const body = (await req.json()) as { entry: EntryIn; recent: EntryIn[]; profile?: any; sky?: any; tz?: string; library?: Passage[] };
   const { entry, profile, sky, tz } = body;
   const recent = (body.recent ?? []).filter((e) => e.id !== entry.id);
   // Code, not the model, decides when the questions stop.
   const asked = (entry.thread ?? []).filter((t) => t.who === "diane").length;
   const last = asked >= MAX_QUESTIONS;
+  // In demo mode the device sends its own matches; with Supabase the server searches.
+  const said = [entry.text, ...(entry.thread ?? []).filter((t) => t.who === "you").map((t) => t.text)].join(" ");
+  const shelf = body.library?.length ? body.library.slice(0, 4) : await searchLibrary(said);
 
   const chart = profile?.chart?.planets?.map((p: any) => `${p.name} in ${p.sign}${p.retro ? " (retrograde)" : ""}`).join(", ");
   const context = [
     profile ? `User: ${profile.name}. Born ${profile.birth_date}${profile.birth_time ? ` at ${profile.birth_time}` : " (time unknown)"} in ${profile.birth_place?.name}. Natal ${chart}${profile.chart?.asc != null ? `, rising sign ${SIGNS[Math.floor(profile.chart.asc / 30)]}` : ""}.` : "",
     sky ? `Sky now: ${sky.phase} (${Math.round(sky.illumination * 100)}% lit) in ${sky.moonSign}; Sun in ${sky.sunSign}; next full moon ${sky.nextFull.slice(0, 10)}, next new moon ${sky.nextNew.slice(0, 10)}${sky.retrograde?.length ? `; retrograde: ${sky.retrograde.join(", ")}` : ""}.${sky.eclipse ? ` ${sky.eclipse}.` : ""}${sky.transits?.length ? `\nTransits to their natal chart now (computed, exact): ${sky.transits.slice(0, 8).map((t: any) => `${t.planet} ${t.aspect} natal ${t.natal} (${t.orb}°)`).join("; ")}.` : ""}` : "",
     `Total entries so far: ${recent.length + 1}.`,
+    shelf.length ? `From your library (keyword matches, may not fit):\n${shelf.map((p) => `[${p.title}${p.author ? `, ${p.author}` : ""}${p.page ? `, p. ${p.page}` : ""}] "${p.text.slice(0, 1200)}"`).join("\n\n")}` : "",
     recent.length ? `Recent entries:\n${recent.slice(0, 60).map((e) => line(e, tz, true)).join("\n\n")}` : "No earlier entries: this is the first one.",
   ].filter(Boolean).join("\n\n");
 

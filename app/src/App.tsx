@@ -8,6 +8,7 @@ import Entries from "./screens/Entries";
 import EntryView from "./screens/EntryView";
 import Patterns from "./screens/Patterns";
 import You from "./screens/You";
+import Library from "./screens/Library";
 import NewPassword from "./screens/NewPassword";
 import { currentUser, getProfile, listEntries, supabase, type Entry, type Profile } from "./lib/db";
 
@@ -49,7 +50,7 @@ export default function App() {
   const saved = (e: Entry) => setEntries((xs) => byDate([e, ...xs.filter((x) => x.id !== e.id)]));
   const removed = (id: string) => { setEntries((xs) => xs.filter((x) => x.id !== id)); location.hash = "entries"; };
   const open = at.startsWith("entry/") ? entries.find((e) => e.id === at.slice(6)) : undefined;
-  const tab = at.startsWith("entry/") || at === "you" ? "entries" : at;
+  const tab = at.startsWith("entry/") || at === "you" || at === "library" ? "entries" : at;
   return (
     <>
       {at === "today" && <Today profile={profile} entries={entries} onSaved={saved} />}
@@ -59,6 +60,7 @@ export default function App() {
       {at.startsWith("entry/") && !open && <main className="page"><p className="sub">That entry isn't here anymore.</p><a className="link" href="#entries">‹ Entries</a></main>}
       {at === "you" && <You profile={profile} onEditBirth={() => setEditing(true)} />}
       {at === "patterns" && <Patterns entries={entries} />}
+      {at === "library" && <Library />}
       <Nav at={tab} dark={at === "dream"} />
     </>
   );

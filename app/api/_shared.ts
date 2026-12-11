@@ -46,3 +46,45 @@ export function line(e: EntryIn, tz?: string, withReply = false) {
 export function textOf(msg: Anthropic.Beta.BetaMessage): string {
   return msg.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n").trim();
 }
+
+// ---------- admin and the library ----------
+const SB = () => ({ url: process.env.SUPABASE_URL, anon: process.env.SUPABASE_ANON_KEY, svc: process.env.SUPABASE_SERVICE_ROLE_KEY });
+
+export async function userOf(req: Request): Promise<{ id: string; email?: string } | null> {
+  const { url, anon } = SB();
+  const token = req.headers.get("authorization")?.replace(/^Bearer /, "");
+  if (!url || !anon || !token) return null;
+  const r = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anon, authorization: `Bearer ${token}` } });
+  return r.ok ? ((await r.json()) as { id: string; email?: string }) : null;
+}
+
+// Admins are listed by email in ADMIN_EMAILS (comma-separated), set only on the server.
+export async function isAdmin(req: Request): Promise<boolean> {
+  const list = (process.env.ADMIN_EMAILS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const me = await userOf(req);
+  return !!me?.email && list.includes(me.email.toLowerCase());
+}
+
+// The database as the server sees it: with the service_role key, past row-level security.
+export async function admin(path: string, init: RequestInit = {}) {
+  const { url, svc } = SB();
+  if (!url || !svc) throw new Error("The library isn't set up on the server yet.");
+  const r = await fetch(`${url}/rest/v1/${path}`, {
+    ...init,
+    headers: { apikey: svc, authorization: `Bearer ${svc}`, "content-type": "application/json", prefer: "return=representation", ...(init.headers ?? {}) },
+  });
+  if (!r.ok) throw new Error(`Database said no (${r.status}).`);
+  return r.status === 204 ? null : r.json();
+}
+
+export interface Passage { title: string; author?: string | null; page?: number | null; text: string }
+
+// Keyword search: the longer words of the entry, any of them, best-matching passages first.
+export async function searchLibrary(q: string, n = 4): Promise<Passage[]> {
+  const { url, svc } = SB();
+  if (!url || !svc) return [];
+  const words = [...new Set(q.toLowerCase().match(/\p{L}{5,}/gu) ?? [])].slice(0, 14);
+  if (!words.length) return [];
+  try { return (await admin("rpc/search_library", { method: "POST", body: JSON.stringify({ q: words.join(" or "), n }) })) as Passage[]; }
+  catch { return []; }
+}

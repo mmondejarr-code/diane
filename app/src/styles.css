@@ -164,6 +164,13 @@ textarea { resize: vertical; }
 .settings li { display: grid; border-bottom: 1px solid var(--line); padding: 4px 0 10px; }
 .settings .fine { margin: 0; }
 
+/* library */
+select { font: 17px var(--sans); color: var(--ink); width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 0; padding: 12px 14px; }
+.library .shelf-h { margin-top: 32px; }
+.library .book { font: 19px/1.3 var(--serif); }
+.library .settings li { gap: 2px; }
+.library .settings .link { justify-self: start; padding-left: 0; }
+
 /* patterns */
 .cards { display: grid; gap: 10px; margin-top: 14px; }
 .card { background: var(--card); border: 1.5px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 3px; margin: 4px; padding: 14px 16px; text-align: left; display: grid; gap: 6px; }

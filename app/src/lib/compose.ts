@@ -1,10 +1,11 @@
 import { addEntry, accessToken, listEntries, updateEntry, type Entry, type Profile } from "./db";
 import { skyAt } from "./sky";
 import { here, placeName, weatherAt } from "./geo";
+import { searchLocal } from "./library";
 
 export const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-async function post(path: string, body: unknown) {
+export async function post(path: string, body: unknown) {
   const token = await accessToken();
   const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
@@ -25,7 +26,9 @@ export async function saveAndAsk(kind: Entry["kind"], text: string, profile: Pro
 export async function askDiane(entry: Entry, profile: Profile | null): Promise<{ entry: Entry; error: string | null }> {
   try {
     const recent = await listEntries(80);
-    const { reply, asks, signals } = await post("/api/diane", { entry, recent, profile, sky: entry.sky, tz });
+    const said = [entry.text, ...(entry.thread ?? []).filter((t) => t.who === "you").map((t) => t.text)].join(" ");
+    const library = searchLocal(said);
+    const { reply, asks, signals } = await post("/api/diane", { entry, recent, profile, sky: entry.sky, tz, library });
     const thread = [...(entry.thread ?? []), { who: "diane" as const, text: reply, at: new Date().toISOString() }];
     const patch = { thread, asking: !!asks, reply: entry.reply ?? reply, ...(signals ? { signals } : {}) };
     await updateEntry(entry.id, patch);

@@ -30,6 +30,7 @@ Create an empty private repository called `diane`. The code goes there.
    - `VITE_SUPABASE_ANON_KEY` and `SUPABASE_ANON_KEY`: the anon public key
    - `SUPABASE_SERVICE_ROLE_KEY`: the service_role key (used only to delete an account on request)
    - `ANTHROPIC_API_KEY`: the Claude API key
+   - `ADMIN_EMAILS`: the email you sign in with. Only accounts listed here can open Diane's Library (comma-separate more than one).
 3. Deploy. Put the address it gives you into Supabase (step 2.4).
 
 ## 5. On the iPhone
