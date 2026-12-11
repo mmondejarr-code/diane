@@ -164,6 +164,20 @@ textarea { resize: vertical; }
 .settings li { display: grid; border-bottom: 1px solid var(--line); padding: 4px 0 10px; }
 .settings .fine { margin: 0; }
 
+/* lock */
+.lock { padding-top: calc(14vh + var(--safe-t)); display: grid; justify-items: center; align-content: start; gap: 14px; }
+.lock h1 { font: italic 500 44px var(--serif); }
+.lock .dots { display: flex; gap: 12px; margin: 10px 0 18px; }
+.lock .dots span { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #C4472F; }
+.lock .dots span.on { background: #C4472F; }
+.lock .pad { display: grid; grid-template-columns: repeat(3, 72px); gap: 16px; }
+.lock .pad button { width: 72px; height: 72px; border-radius: 50%; border: 1px solid #4A3D32; background: transparent; color: var(--night-ink); font: 26px var(--serif); }
+.lock .pad button:active { background: #2A1F18; }
+.lock .pad .face { border: 0; font: 11px var(--mono); color: #A3947F; }
+.lock .link { color: #A3947F; margin-top: 10px; }
+.you .check { display: flex; gap: 8px; align-items: center; font-size: 16px; }
+.you .check input { width: 20px; height: 20px; }
+
 /* library */
 select { font: 17px var(--sans); color: var(--ink); width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 0; padding: 12px 14px; }
 .library .shelf-h { margin-top: 32px; }

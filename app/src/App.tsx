@@ -10,6 +10,8 @@ import Patterns from "./screens/Patterns";
 import You from "./screens/You";
 import Library from "./screens/Library";
 import NewPassword from "./screens/NewPassword";
+import Lock from "./screens/Lock";
+import { lockSettings } from "./lib/lock";
 import { currentUser, getProfile, listEntries, supabase, type Entry, type Profile } from "./lib/db";
 
 const route = () => location.hash.slice(1) || "today";
@@ -22,6 +24,7 @@ export default function App() {
   const [recovering, setRecovering] = useState(false);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [at, setAt] = useState(route());
+  const [locked, setLocked] = useState(() => !!lockSettings());
 
   async function load() {
     const u = await currentUser();
@@ -37,13 +40,22 @@ export default function App() {
     load();
     const onHash = () => { setAt(route()); window.scrollTo(0, 0); };
     addEventListener("hashchange", onHash);
+    // Lock again after a while in the background.
+    let away = 0;
+    const onVis = () => {
+      const s = lockSettings();
+      if (document.hidden) away = Date.now();
+      else if (s && away && Date.now() - away > s.minutes * 60e3) setLocked(true);
+    };
+    document.addEventListener("visibilitychange", onVis);
     const sub = supabase?.auth.onAuthStateChange((event) => { if (event === "PASSWORD_RECOVERY") setRecovering(true); load(); });
-    return () => { removeEventListener("hashchange", onHash); sub?.data.subscription.unsubscribe(); };
+    return () => { removeEventListener("hashchange", onHash); document.removeEventListener("visibilitychange", onVis); sub?.data.subscription.unsubscribe(); };
   }, []);
 
   if (!ready) return <main className="dream" />;
   if (recovering) return <NewPassword onDone={() => setRecovering(false)} />;
   if (!user) return <Welcome onIn={load} />;
+  if (locked && lockSettings()) return <Lock onOpen={() => setLocked(false)} />;
   if (!profile || editing) return <Onboarding initial={profile} onDone={(p) => { setProfile(p); setEditing(false); location.hash = "today"; }} />;
 
   const byDate = (xs: Entry[]) => xs.sort((a, b) => b.created_at.localeCompare(a.created_at));
