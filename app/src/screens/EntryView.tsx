@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Moon from "../components/Moon";
+import Thread from "../components/Thread";
 import { deleteEntry, updateEntry, type Entry, type Profile } from "../lib/db";
 import { redate } from "../lib/compose";
 import { transitsTo } from "../lib/sky";
@@ -60,7 +61,7 @@ export default function EntryView({ entry, entries, profile, onChange, onDelete 
       ) : (
         <p className="text big">{entry.text}</p>
       )}
-      {entry.reply && <p className="reply">{entry.reply}</p>}
+      <Thread entry={entry} profile={profile} onChange={onChange} />
 
       {g && (
         <section className="block">

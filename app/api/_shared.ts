@@ -24,6 +24,7 @@ export interface EntryIn {
   sky?: { phase?: string; moonSign?: string; sunSign?: string; retrograde?: string[] };
   place?: { name?: string } | null; weather?: { tempC?: number; label?: string } | null;
   reply?: string | null;
+  thread?: { who: "diane" | "you"; text: string }[];
   signals?: { mood: number; energy: number; themes: string[]; people: string[]; places: string[]; body: string[]; symbols: string[] } | null;
 }
 
@@ -36,7 +37,10 @@ export function line(e: EntryIn, tz?: string, withReply = false) {
   const meta = [when(e.created_at, tz), e.kind === "dream" ? "DREAM" : "day", sky, wx, e.place?.name].filter(Boolean).join(" · ");
   const g = e.signals;
   const sig = g ? `\n(signals: mood ${g.mood}, energy ${g.energy}${[["themes", g.themes], ["people", g.people], ["places", g.places], ["body", g.body], ["symbols", g.symbols]].filter(([, v]) => (v as string[]).length).map(([k, v]) => `; ${k}: ${(v as string[]).join(", ")}`).join("")})` : "";
-  return `[${e.id}] ${meta}\n"${e.text}"${sig}${withReply && e.reply ? `\n(Diane replied: "${e.reply}")` : ""}`;
+  const talk = e.thread?.length
+    ? (withReply ? e.thread : e.thread.filter((t) => t.who === "you")).map((t) => `\n${t.who === "you" ? "User" : "Diane"}: "${t.text}"`).join("")
+    : withReply && e.reply ? `\n(Diane replied: "${e.reply}")` : "";
+  return `[${e.id}] ${meta}\n"${e.text}"${talk}${sig}`;
 }
 
 export function textOf(msg: Anthropic.Beta.BetaMessage): string {

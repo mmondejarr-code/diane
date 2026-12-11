@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import Mirror from "./Mirror";
+import Thread from "./Thread";
 import { useVoice, canListen } from "../lib/voice";
 import { saveAndAsk } from "../lib/compose";
 import type { Entry, Profile } from "../lib/db";
@@ -9,21 +10,22 @@ export default function Capture({ kind, profile, onSaved, dark }: { kind: Entry[
   const v = useVoice();
   const [writing, setWriting] = useState(!canListen);
   const [busy, setBusy] = useState(false);
-  const [reply, setReply] = useState<{ text: string; error?: boolean } | null>(null);
+  const [last, setLast] = useState<{ entry: Entry; error: string | null } | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
 
   async function save() {
     const text = v.text.trim();
     if (!text) return;
-    setBusy(true); setReply(null);
+    setBusy(true); setLast(null);
     const { entry, error } = await saveAndAsk(kind, text, profile);
     v.setText(""); setBusy(false); setWriting(!canListen);
-    setReply(error ? { text: "Saved. I can't answer right now, but I have it.", error: true } : { text: entry.reply ?? "" });
+    setLast({ entry, error });
     onSaved(entry);
   }
 
   function tap() {
     if (v.listening) { v.stop(); return; }
+    setLast(null);
     if (!v.start()) { setWriting(true); setTimeout(() => area.current?.focus(), 50); }
   }
 
@@ -41,7 +43,8 @@ export default function Capture({ kind, profile, onSaved, dark }: { kind: Entry[
         {!writing && !hasText && !busy && <button className="link" onClick={() => { setWriting(true); setTimeout(() => area.current?.focus(), 50); }}>Write instead</button>}
         {hasText && !v.listening && !busy && <button className="btn" onClick={save}>Save</button>}
       </div>
-      {reply && <p className={"reply" + (reply.error ? " quiet" : "")}>{reply.text}</p>}
+      {last && <Thread key={last.entry.id} entry={last.entry} profile={profile} error={last.error} dark={dark}
+        onChange={(e) => { setLast({ entry: e, error: null }); onSaved(e); }} />}
     </section>
   );
 }

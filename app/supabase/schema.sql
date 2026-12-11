@@ -21,6 +21,8 @@ create table if not exists entries (
   place jsonb,
   weather jsonb,
   reply text,
+  thread jsonb not null default '[]',  -- Diane's replies and questions, and the answers
+  asking boolean not null default false,
   signals jsonb                 -- mood, energy, themes, people, places, body, symbols, language
 );
 create index if not exists entries_user_time on entries (user_id, created_at desc);
@@ -33,3 +35,5 @@ create policy "own entries" on entries for all using (auth.uid() = user_id) with
 
 -- If you ran an earlier version of this file, this adds what's new:
 alter table entries add column if not exists signals jsonb;
+alter table entries add column if not exists thread jsonb not null default '[]';
+alter table entries add column if not exists asking boolean not null default false;

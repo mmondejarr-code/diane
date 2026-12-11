@@ -12,20 +12,40 @@ async function post(path: string, body: unknown) {
   return j;
 }
 
-// Save first (the entry must never be lost), then ask Diane for her reply and the entry's signals.
+// Save first (the entry must never be lost), then ask Diane.
 export async function saveAndAsk(kind: Entry["kind"], text: string, profile: Profile | null) {
   const sky = skyAt(new Date(), profile?.chart);
   const loc = await here();
   const [name, weather] = loc ? await Promise.all([placeName(loc.lat, loc.lon), weatherAt(loc.lat, loc.lon)]) : ["", null];
-  const recent = await listEntries(80);
-  const entry = await addEntry({ kind, text, sky, place: loc ? { name, ...loc } : null, weather });
+  const entry = await addEntry({ kind, text, sky, place: loc ? { name, ...loc } : null, weather, thread: [], asking: false });
+  return askDiane(entry, profile);
+}
+
+// One turn from Diane: a reply, maybe a question, and the entry's signals read from the whole exchange.
+export async function askDiane(entry: Entry, profile: Profile | null): Promise<{ entry: Entry; error: string | null }> {
   try {
-    const { reply, signals } = await post("/api/diane", { entry, recent, profile, sky, tz });
-    await updateEntry(entry.id, { reply, signals });
-    return { entry: { ...entry, reply, signals } as Entry, error: null };
+    const recent = await listEntries(80);
+    const { reply, asks, signals } = await post("/api/diane", { entry, recent, profile, sky: entry.sky, tz });
+    const thread = [...(entry.thread ?? []), { who: "diane" as const, text: reply, at: new Date().toISOString() }];
+    const patch = { thread, asking: !!asks, reply: entry.reply ?? reply, ...(signals ? { signals } : {}) };
+    await updateEntry(entry.id, patch);
+    return { entry: { ...entry, ...patch }, error: null };
   } catch (e: any) {
     return { entry, error: e.message as string };
   }
+}
+
+// Your answer to her question: saved first, then she answers back.
+export async function answer(entry: Entry, text: string, profile: Profile | null) {
+  const thread = [...(entry.thread ?? []), { who: "you" as const, text, at: new Date().toISOString() }];
+  await updateEntry(entry.id, { thread, asking: false });
+  return askDiane({ ...entry, thread, asking: false }, profile);
+}
+
+// "Done for now": her question stays in the entry, unanswered, and she stops waiting.
+export async function doneForNow(entry: Entry): Promise<Entry> {
+  await updateEntry(entry.id, { asking: false });
+  return { ...entry, asking: false };
 }
 
 // Moving an entry to another date moves its sky with it.

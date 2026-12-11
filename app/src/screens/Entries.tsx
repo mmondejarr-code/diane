@@ -27,6 +27,7 @@ export default function Entries({ entries }: { entries: Entry[] }) {
                 </div>
                 <p className="text">{e.text}</p>
                 {e.reply && <p className="reply">{e.reply}</p>}
+                {e.asking && <p className="asked">Diane asked you something ›</p>}
               </a>
             ))}
           </section>

@@ -12,9 +12,13 @@ export interface Entry {
   sky: Sky;
   place?: Place | null;
   weather?: Weather | null;
-  reply?: string | null;
+  reply?: string | null;   // Diane's first answer, kept for previews
+  thread?: Turn[];         // the whole exchange after the entry: her replies and questions, your answers
+  asking?: boolean;        // true while her last question waits for an answer
   signals?: Signals | null;
 }
+
+export interface Turn { who: "diane" | "you"; text: string; at: string }
 
 // What Diane pulls out of each entry. Patterns are built on these.
 export interface Signals {
