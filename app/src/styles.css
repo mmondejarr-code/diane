@@ -203,4 +203,34 @@ select { font: 17px var(--sans); color: var(--ink); width: 100%; background: var
 .moon .dark { fill: #2A1F18; }
 .moon .rim { fill: none; stroke: var(--mute); stroke-width: 3; stroke-opacity: .6; }
 
+
+/* ---------- motion ---------- */
+/* Changing section: the new page rises in like a turned leaf. Dream mode fades up from the dark. */
+main { animation: enter .38s cubic-bezier(.2, .7, .2, 1) both; }
+main.dream { animation: dusk .7s ease both; }
+@keyframes enter { from { opacity: 0; transform: translateY(10px); } }
+@keyframes dusk { from { opacity: 0; } }
+
+/* Touching the mirror: it gives under the finger, the ember flares awake, the ring starts to turn. */
+.mirror { transition: transform .18s ease, box-shadow .3s ease; -webkit-tap-highlight-color: transparent; }
+.mirror:active { transform: scale(.95); }
+.mirror.on .ember { animation: flare .55s ease-out, breathe 1.6s .55s ease-in-out infinite; }
+@keyframes flare { 0% { transform: scale(.6); opacity: .5; } 55% { transform: scale(1.45); opacity: 1; } 100% { transform: scale(1); opacity: .9; } }
+.mirror-ring { transition: transform .6s ease; }
+.mirror-wrap.on .mirror-ring { animation: turn 24s linear infinite; }
+.mirror-wrap.busy .mirror-ring { animation: turn 6s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+
+/* Diane's words arrive like ink settling into paper. */
+.thread > * { animation: ink .7s ease both; }
+.listening { animation: ink .5s ease both; }
+@keyframes ink { from { opacity: 0; filter: blur(3px); transform: translateY(4px); } }
+
+/* Small things: the nav underline grows in, buttons press. */
+.nav a { transition: color .2s ease; }
+.nav a[aria-current] { animation: underline .35s ease both; }
+@keyframes underline { from { text-decoration-color: transparent; } }
+.btn, .mic, .card, .entry { transition: transform .15s ease; }
+.btn:active, .mic:active, .card:active, .entry:active { transform: scale(.98); }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
