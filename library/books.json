@@ -118,5 +118,29 @@
     "edition": "1913",
     "origin": "Project Gutenberg #5173",
     "license": "public_domain"
+  },
+  {
+    "file": "ptolemy-tetrabiblos.txt",
+    "title": "Tetrabiblos",
+    "author": "Claudius Ptolemy",
+    "edition": "J. M. Ashmand translation, 1822",
+    "origin": "Project Gutenberg #70850",
+    "license": "public_domain"
+  },
+  {
+    "file": "sepharial-horoscope.txt",
+    "title": "Astrology: How to Make and Read Your Own Horoscope",
+    "author": "Sepharial",
+    "edition": "1920",
+    "origin": "Project Gutenberg #46963",
+    "license": "public_domain"
+  },
+  {
+    "file": "burgoyne-light-of-egypt.txt",
+    "title": "The Light of Egypt, or The Science of the Soul and the Stars, Vol. 2",
+    "author": "Thomas H. Burgoyne (with Belle M. Wagner)",
+    "edition": "Vol. 2, 1900; the only volume on Gutenberg",
+    "origin": "Project Gutenberg #1650",
+    "license": "public_domain"
   }
 ]

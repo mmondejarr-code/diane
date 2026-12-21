@@ -48,7 +48,11 @@ Downloaded texts are in `library/` (listed in `library/books.json`). Load them w
 | [ ] | The Tibetan Yogas of Dream and Sleep *(suggested)* | Tenzin Wangyal Rinpoche |
 | [ ] | Exploring the World of Lucid Dreaming *(suggested)* | Stephen LaBerge |
 | [ ] | Alone with the Alone *(suggested; Ibn Arabi's imaginal world)* | Henry Corbin |
-| [ ] | The Astrology of Personality *(suggested)* | Dane Rudhyar |
+| [ ] | The Astrology of Personality *(suggested)*; The Lunation Cycle *(added: moon phases)* | Dane Rudhyar |
+| [ ] | Planets in Transit *(added: transits)* | Robert Hand |
+| [ ] | Finding Our Way Through the Dark *(added: dark moon and eclipses)* | Demetra George |
+| [ ] | The Inner Sky *(added: psychological chart reading)* | Steven Forrest |
+| [ ] | The Luminaries *(added: Sun and Moon, Jungian)* | Liz Greene and Howard Sasportas |
 | [ ] | Saturn: A New Look at an Old Devil *(suggested)* | Liz Greene |
 | [ ] | Psychomagic; The Way of Tarot *(suggested)*; Metagenealogy | Alejandro Jodorowsky (*The Way of Tarot* with Marianne Costa) |
 | [ ] | The Teachings of Don Juan; The Art of Dreaming *(suggested)* | Carlos Castaneda (use the practices, not the claims) |

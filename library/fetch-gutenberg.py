@@ -19,6 +19,9 @@ BOOKS = [
   (926,   "miller-dreams",            "Ten Thousand Dreams Interpreted", "Gustavus Hindman Miller", "1901"),
   (16244, "nasreddin-turkish-jester", "The Turkish Jester, or The Pleasantries of Cogia Nasr Eddin Effendi", "Nasreddin Hodja (tales)", "George Borrow translation, 1884"),
   (5173,  "nukariya-zen",             "The Religion of the Samurai: A Study of Zen Philosophy and Discipline", "Kaiten Nukariya", "1913"),
+  (70850, "ptolemy-tetrabiblos",      "Tetrabiblos", "Claudius Ptolemy", "J. M. Ashmand translation, 1822"),
+  (46963, "sepharial-horoscope",      "Astrology: How to Make and Read Your Own Horoscope", "Sepharial", "1920"),
+  (1650,  "burgoyne-light-of-egypt",  "The Light of Egypt, or The Science of the Soul and the Stars, Vol. 2", "Thomas H. Burgoyne (with Belle M. Wagner)", "Vol. 2, 1900; the only volume on Gutenberg"),
 ]
 
 def clean(raw: str) -> str:
