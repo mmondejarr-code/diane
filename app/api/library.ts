@@ -1,7 +1,10 @@
-import { json, isAdmin, admin } from "./_shared.js";
+import { json, isAdmin, admin, why } from "./_shared.js";
 
 // Diane's library, admin only. Text is extracted on the admin's device; the server stores passages.
-export async function POST(req: Request) {
+// Any error, anywhere in the handler, comes back as a readable message instead of a bare 500.
+export const POST = (req: Request) => handle(req).catch((e) => { console.error(e); return json({ error: `Diane hit a server error (${why(e)})` }, 500); });
+
+async function handle(req: Request) {
   const body = (await req.json().catch(() => ({}))) as any;
   const ok = await isAdmin(req);
   if (body.action === "whoami") return json({ admin: ok });

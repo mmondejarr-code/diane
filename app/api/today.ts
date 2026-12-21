@@ -20,7 +20,10 @@ const Out = z.object({ reading: z.string().min(1), sources: z.array(z.string()) 
 const schema = { type: "object", additionalProperties: false, required: ["reading", "sources"],
   properties: { reading: { type: "string" }, sources: { type: "array", items: { type: "string" } } } };
 
-export async function POST(req: Request) {
+// Any error, anywhere in the handler, comes back as a readable message instead of a bare 500.
+export const POST = (req: Request) => handle(req).catch((e) => { console.error(e); return json({ error: `Diane hit a server error (${why(e)})` }, 500); });
+
+async function handle(req: Request) {
   const noKey = missingKey(); if (noKey) return noKey;
   if (!(await authorized(req))) return json({ error: "Sign in first." }, 401);
   const { profile, sky, recent = [], tz, lang = "en" } = (await req.json()) as { profile: any; sky: any; recent?: EntryIn[]; tz?: string; lang?: string };

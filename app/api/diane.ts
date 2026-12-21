@@ -59,7 +59,10 @@ const schema = {
   },
 };
 
-export async function POST(req: Request) {
+// Any error, anywhere in the handler, comes back as a readable message instead of a bare 500.
+export const POST = (req: Request) => handle(req).catch((e) => { console.error(e); return json({ error: `Diane hit a server error (${why(e)})` }, 500); });
+
+async function handle(req: Request) {
   const noKey = missingKey(); if (noKey) return noKey;
   if (!(await authorized(req))) return json({ error: "Sign in first." }, 401);
   const body = (await req.json()) as { entry: EntryIn; recent: EntryIn[]; profile?: any; sky?: any; tz?: string; library?: Passage[] };

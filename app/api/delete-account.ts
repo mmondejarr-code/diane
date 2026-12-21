@@ -1,9 +1,13 @@
 import { keyHeaders } from "./_shared.js";
+import { why } from "./_shared.js";
 import { json } from "./_shared.js";
 
 // Deletes the signed-in user. Their profile and entries go with them (on delete cascade).
 // Needs SUPABASE_SERVICE_ROLE_KEY, which only the server ever sees.
-export async function POST(req: Request) {
+// Any error, anywhere in the handler, comes back as a readable message instead of a bare 500.
+export const POST = (req: Request) => handle(req).catch((e) => { console.error(e); return json({ error: `Diane hit a server error (${why(e)})` }, 500); });
+
+async function handle(req: Request) {
   const url = process.env.SUPABASE_URL, anon = process.env.SUPABASE_ANON_KEY, admin = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !anon || !admin) return json({ error: "Account deletion isn't set up on the server yet." }, 503);
   const token = req.headers.get("authorization")?.replace(/^Bearer /, "");
