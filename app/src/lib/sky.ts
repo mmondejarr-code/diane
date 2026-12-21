@@ -101,9 +101,10 @@ export interface Chart {
   planets: { name: Planet; lon: number; sign: string; retro: boolean }[];
   asc?: number;
   mc?: number;
+  cusps?: number[]; // Placidus house cusps 1..12 (index 0 = 1st house = ascendant)
 }
 
-// Ascendant and Midheaven from local sidereal time; houses are whole-sign from the ascendant.
+// Ascendant, Midheaven and Placidus houses from local sidereal time.
 export function natalChart(utc: Date, lat: number, lon: number, timeKnown: boolean): Chart {
   const planets = PLANETS.map((name) => {
     const l = longitude(name, utc);
@@ -115,7 +116,66 @@ export function natalChart(utc: Date, lat: number, lon: number, timeKnown: boole
   const phi = lat * rad;
   const asc = norm(Math.atan2(Math.cos(ramc), -(Math.sin(ramc) * Math.cos(eps) + Math.tan(phi) * Math.sin(eps))) / rad);
   const mc = norm(Math.atan2(Math.sin(ramc), Math.cos(ramc) * Math.cos(eps)) / rad);
-  return { utc: utc.toISOString(), timeKnown, planets, asc, mc };
+  return { utc: utc.toISOString(), timeKnown, planets, asc, mc, cusps: placidus(utc, lat, lon) };
+}
+
+// Placidus cusps, the system most modern psychological astrologers use (Rudhyar, Greene, Hand).
+// Cusps 11, 12, 2 and 3 trisect the semi-arcs; the rest are opposite. Above about 66° latitude
+// Placidus breaks down, so it falls back to equal houses of 30° from the ascendant.
+export function placidus(utc: Date, lat: number, lon: number): number[] {
+  const eps = A.e_tilt(A.MakeTime(utc)).tobl * rad;
+  const ramc = norm(A.SiderealTime(utc) * 15 + lon);
+  const phi = lat * rad;
+  const lonOfRa = (ra: number) => norm(Math.atan2(Math.sin(ra * rad), Math.cos(ra * rad) * Math.cos(eps)) / rad);
+  const mc = lonOfRa(ramc);
+  const asc = norm(Math.atan2(Math.cos(ramc * rad), -(Math.sin(ramc * rad) * Math.cos(eps) + Math.tan(phi) * Math.sin(eps))) / rad);
+  if (Math.abs(lat) > 66) return Array.from({ length: 12 }, (_, i) => norm(asc + i * 30));
+  // Diurnal semi-arc of the ecliptic point with this longitude, in degrees.
+  const sa = (l: number) => {
+    const dec = Math.asin(Math.sin(eps) * Math.sin(l * rad));
+    const x = -Math.tan(phi) * Math.tan(dec);
+    return Math.acos(Math.max(-1, Math.min(1, x))) / rad;
+  };
+  // offset(l) gives the cusp's right ascension; iterate until the longitude settles.
+  const solve = (offset: (l: number) => number) => {
+    let l = mc;
+    for (let i = 0; i < 50; i++) { const n = lonOfRa(ramc + offset(l)); if (Math.abs(norm(n - l + 180) - 180) < 1e-7) return n; l = n; }
+    return l;
+  };
+  const c11 = solve((l) => sa(l) / 3), c12 = solve((l) => (2 * sa(l)) / 3);
+  const c2 = solve((l) => 180 - (2 * (180 - sa(l))) / 3), c3 = solve((l) => 180 - (180 - sa(l)) / 3);
+  const c = [asc, c2, c3, mc + 180, c11 + 180, c12 + 180];
+  return [...c, ...c.map((x) => x + 180)].map(norm);
+}
+
+// Which house (1..12) a longitude falls in.
+export function houseOf(lon: number, cusps: number[]): number {
+  for (let i = 0; i < 12; i++) {
+    const a = cusps[i], b = cusps[(i + 1) % 12];
+    if (norm(lon - a) < norm(b - a)) return i + 1;
+  }
+  return 1;
+}
+
+export interface NatalAspect { a: string; aspect: Aspect; b: string; orb: number }
+// Major aspects within the birth chart. Wider orbs when the Sun or Moon is involved.
+export function natalAspects(chart: Chart): NatalAspect[] {
+  const pts: [string, number][] = chart.planets.map((p) => [p.name, p.lon]);
+  if (chart.asc != null) pts.push(["Ascendant", chart.asc]);
+  if (chart.mc != null) pts.push(["Midheaven", chart.mc]);
+  const base: Record<Aspect, number> = { conjunct: 8, opposite: 8, square: 7, trine: 7, sextile: 5 };
+  const out: NatalAspect[] = [];
+  for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+    const [a, la] = pts[i], [b, lb] = pts[j];
+    if ((a === "Ascendant" || a === "Midheaven") && (b === "Ascendant" || b === "Midheaven")) continue;
+    const lum = [a, b].some((x) => x === "Sun" || x === "Moon");
+    const sep = Math.abs(norm(la - lb + 180) - 180);
+    for (const [aspect, angle] of ASPECTS) {
+      const orb = Math.abs(sep - angle);
+      if (orb <= base[aspect] - (lum ? 0 : 2)) out.push({ a, aspect, b, orb: Math.round(orb * 10) / 10 });
+    }
+  }
+  return out.sort((x, y) => x.orb - y.orb);
 }
 
 // Wall-clock time in an IANA zone -> UTC, using the browser's historical zone rules.
@@ -137,4 +197,23 @@ export function zonedToUtc(dateStr: string, timeStr: string, tz: string): Date {
 
 export function daysUntil(iso: string, from = new Date()) {
   return Math.round((new Date(iso).getTime() - from.getTime()) / 864e5);
+}
+
+const ORD = (n: number) => n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th");
+const deg = (l: number) => `${Math.floor(norm(l) % 30)}° ${signOf(l)}`;
+
+// The birth chart as plain lines for Diane: placements with houses, angles, natal aspects,
+// and which natal house each planet is passing through now.
+export function chartContext(chart: Chart, place: { lat: number; lon: number } | null | undefined, now = new Date()): string {
+  const cusps = chart.timeKnown ? chart.cusps ?? (place ? placidus(new Date(chart.utc), place.lat, place.lon) : undefined) : undefined;
+  const lines: string[] = [];
+  lines.push(`Natal placements${cusps ? " (Placidus houses)" : ""}: ${chart.planets.map((p) =>
+    `${p.name} ${deg(p.lon)}${cusps ? ` in the ${ORD(houseOf(p.lon, cusps))} house` : ""}${p.retro ? " (retrograde)" : ""}`).join("; ")}.`);
+  if (chart.asc != null && chart.mc != null) lines.push(`Angles: Ascendant ${deg(chart.asc)}, Midheaven ${deg(chart.mc)}.`);
+  if (cusps) lines.push(`House cusps: ${cusps.map((c, i) => `${ORD(i + 1)} ${deg(c)}`).join(", ")}.`);
+  if (!chart.timeKnown) lines.push("Birth time unknown: no houses or rising sign, and the Moon's degree may be off by several degrees.");
+  const asp = natalAspects(chart).filter((a) => chart.timeKnown || a.a !== "Moon" && a.b !== "Moon" || a.orb < 3).slice(0, 14);
+  if (asp.length) lines.push(`Natal aspects, tightest first: ${asp.map((a) => `${a.a} ${a.aspect} ${a.b} (${a.orb}°)`).join("; ")}.`);
+  if (cusps) lines.push(`Planets now, by the natal house they are passing through: ${PLANETS.map((p) => `${p} in the ${ORD(houseOf(longitude(p, now), cusps))}`).join(", ")}.`);
+  return lines.join("\n");
 }

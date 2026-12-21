@@ -27,6 +27,17 @@ export default function ChartWheel({ chart, draw = true }: { chart?: Chart | nul
               </g>
             );
           })}
+          {chart?.cusps?.map((c, i) => {
+            if (i === 0 || i === 6) return null; // the horizon is drawn below
+            const [x1, y1] = pos(c, 96), [x2, y2] = pos(c, r), [nx, ny] = pos(c + 6, 128);
+            return (
+              <g key={"h" + i}>
+                <line x1={x1} y1={y1} x2={x2} y2={y2} className={i === 3 || i === 9 ? "mx" : "hs"} />
+                <text x={nx} y={ny} className="hn">{i + 1}</text>
+              </g>
+            );
+          })}
+          {chart?.cusps && <><circle cx={cx} cy={cy} r={96} className="ln" /><text {...(() => { const [x, y] = pos(chart.cusps![0] + 6, 128); return { x, y }; })()} className="hn">1</text><text {...(() => { const [x, y] = pos(chart.cusps![6] + 6, 128); return { x, y }; })()} className="hn">7</text></>}
           {chart?.asc != null && (() => { const [x1, y1] = pos(chart!.asc!, r); const [x2, y2] = pos(chart!.asc! + 180, r); return <line x1={x1} y1={y1} x2={x2} y2={y2} className="ax" />; })()}
           {chart?.planets.map((p, i) => {
             const [x, y] = pos(p.lon, r - 60 - (i % 3) * 62);

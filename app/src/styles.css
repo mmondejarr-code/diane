@@ -65,6 +65,9 @@ textarea { resize: vertical; }
 .chart svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .chart .ln { fill: none; stroke: var(--ink); stroke-width: 2.5; }
 .chart .ax { stroke: var(--accent); stroke-width: 4; }
+.chart .hs { stroke: var(--line); stroke-width: 1.5; }
+.chart .mx { stroke: var(--ink); stroke-width: 2; opacity: .55; }
+.chart .hn { font: 26px var(--mono); fill: var(--mute); text-anchor: middle; dominant-baseline: central; }
 .chart .sg { font: 44px var(--serif); fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
 .chart .pl { font: 50px var(--serif); fill: var(--accent); text-anchor: middle; dominant-baseline: central; }
 .chart .drawing .ln, .chart .drawing .ax { stroke-dasharray: 3000; stroke-dashoffset: 3000; animation: draw 1.4s ease forwards; }
