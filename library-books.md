@@ -19,7 +19,7 @@ Downloaded texts are in `library/` (listed in `library/books.json`). Load them w
 | [x] | The Varieties of Religious Experience | William James | 1902 original. **In:** Gutenberg #621 |
 | [x] | Essays | Michel de Montaigne | Florio (1603) or Cotton (1685) translation. **In:** Cotton, Hazlitt edition, Gutenberg #3600 |
 | [~] | The Interior Castle (*El castillo interior*) | Teresa of Ávila | Spanish original; Stanbrook English translation (1921). **Not on Gutenberg.** Stand-in: her *Life*, Lewis 1870, Gutenberg #8120 |
-| [~] | Dark Night of the Soul (*Noche oscura*) | St. John of the Cross | Spanish original; David Lewis English translation (1864). **Partial:** your upload is the preview pages of a 2013 edition of the Zimmerman translation (1916); a full copy is still needed |
+| [x] | Dark Night of the Soul (*Noche oscura*) | St. John of the Cross | Spanish original; David Lewis English translation (1864). **In:** E. Allison Peers translation (1959), your upload |
 | [ ] | Scivias and Physica | Hildegard von Bingen | Latin originals. Most English translations are modern: License. **Missing** |
 | [~] | The Masnavi | Rumi | Whinfield (1898) or Nicholson translation. Coleman Barks versions: License. **In instead:** Redhouse 1881 (Book I), Gutenberg #61724 |
 | [x] | The Secret Doctrine (1888), Isis Unveiled (1877) | Helena Blavatsky | Originals. Leave out the racial theories, as the spec says. **In:** Secret Doctrine in 4 volumes (#54824, #54488, #56880, #61626), Isis Unveiled in 2 (#68705, #75871) |
