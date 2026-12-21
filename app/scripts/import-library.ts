@@ -20,7 +20,8 @@ const keyHeaders = (k: string): Record<string, string> => (k.startsWith("eyJ") ?
 async function db(path: string, init: RequestInit = {}) {
   const r = await fetch(`${url}/rest/v1/${path}`, { ...init, headers: { ...keyHeaders(key!), "content-type": "application/json", prefer: "return=representation", ...(init.headers ?? {}) } });
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
-  return r.status === 204 ? null : r.json();
+  const body = await r.text();
+  return body ? JSON.parse(body) : null;
 }
 
 const shelf = new Set(((await db("library_sources?select=title")) as { title: string }[]).map((s) => s.title));
