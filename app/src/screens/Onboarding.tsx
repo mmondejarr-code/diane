@@ -18,11 +18,13 @@ export default function Onboarding({ initial, onDone }: { initial?: Profile | nu
   useEffect(() => {
     if (place && q === place.name) return;
     if (q.trim().length < 2) return setHits([]);
-    const t = setTimeout(() => searchPlace(q).then(setHits).catch(() => setHits([])), 300);
+    const t = setTimeout(() => searchPlace(q.split(",")[0]).then(setHits).catch(() => setHits([])), 300);
     return () => clearTimeout(t);
   }, [q, place]);
 
   const ready = name.trim() && date && (noTime || time) && place?.tz;
+  // Say what's still missing instead of a silent grey button.
+  const missing = !name.trim() ? "Add your name." : !date ? "Add your date of birth." : !(noTime || time) ? "Finish the time, AM or PM included, or tick \"I don't know the time\"." : !place?.tz ? (q.trim() ? "Pick your city from the list under it." : "Add your place of birth.") : null;
 
   async function submit(ev: React.FormEvent) {
     ev.preventDefault();
@@ -59,6 +61,7 @@ export default function Onboarding({ initial, onDone }: { initial?: Profile | nu
           {!place && hits.length > 0 && (
             <ul className="hits">{hits.map((h) => <li key={h.name + h.lat}><button type="button" onClick={() => { setPlace(h); setQ(h.name); setHits([]); }}>{h.name}</button></li>)}</ul>
           )}
+          {missing && <p className="fine">{missing}</p>}
           <button className="btn" disabled={!ready || saving}>{saving ? "Drawing your sky…" : "Draw my chart"}</button>
           <p className="fine">Your birth data is private to you and used only to read your chart.</p>
         </form>
