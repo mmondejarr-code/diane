@@ -32,6 +32,9 @@ Downloaded texts are in `library/` (listed in `library/books.json`). Load them w
 | [x] | 10,000 Dreams Interpreted *(suggested old dream book)* | Gustavus Hindman Miller | 1901. **In:** Gutenberg #926 |
 | [ ] | The Tarot of the Bohemians *(suggested, Marseille-era meanings)* | Papus | 1889; English 1892. **Missing:** not on Gutenberg |
 | [x] | Nasreddin Hodja tales | Traditional | Old collections only. **In:** Borrow's *Turkish Jester*, Gutenberg #16244 |
+| [x] | Tetrabiblos *(added for astrology)* | Claudius Ptolemy | Ashmand translation (1822). **In:** Gutenberg #70850 |
+| [x] | Astrology: How to Make and Read Your Own Horoscope *(added for astrology)* | Sepharial | 1920. **In:** Gutenberg #46963 |
+| [~] | The Light of Egypt *(added for astrology)* | Thomas H. Burgoyne | Vol. 2 (1900) only, the one Gutenberg has. **In:** Gutenberg #1650 |
 | [~] | Zen koans *(suggested source)* | Soyen Shaku, Sermons of a Buddhist Abbot | 1906. *Zen Flesh, Zen Bones* (1957): License. **Not on Gutenberg.** Stand-in: Nukariya, *Religion of the Samurai* (1913), Gutenberg #5173 |
 
 ## License: copyrighted, covered by your license

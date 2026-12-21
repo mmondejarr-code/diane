@@ -1,5 +1,6 @@
 import { demo } from "./db";
 import { post } from "./compose";
+import { split } from "./split";
 
 export type License = "public_domain" | "licensed" | "own_notes";
 export interface Source {
@@ -41,22 +42,6 @@ async function readPdf(file: File, progress: (s: string) => void): Promise<{ pag
     pages.push({ page: i, text: c.items.map((it: any) => (it.str ?? "") + (it.hasEOL ? "\n" : " ")).join("") });
   }
   return pages;
-}
-
-// Passages of about 1,200 characters, broken at paragraph or sentence ends, each keeping its starting page.
-export function split(pages: { page: number | null; text: string }[], size = 1200) {
-  const out: { idx: number; page: number | null; text: string }[] = [];
-  let buf = "", at: number | null = null;
-  const flush = () => { const t = buf.replace(/\s+/g, " ").trim(); if (t.length > 40) out.push({ idx: out.length, page: at, text: t }); buf = ""; at = null; };
-  for (const p of pages) {
-    for (const piece of p.text.split(/(?<=[.!?…»”"])\s+|\n{2,}/)) {
-      if (at === null) at = p.page;
-      buf += piece + " ";
-      if (buf.length >= size) flush();
-    }
-  }
-  flush();
-  return out;
 }
 
 export async function addBook(file: File | null, pasted: string, meta: Omit<Source, "id" | "created_at" | "passages">, progress: (s: string) => void): Promise<Source> {
