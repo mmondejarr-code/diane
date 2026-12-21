@@ -14,8 +14,11 @@ interface Book { file: string; title: string; author?: string; edition?: string;
 const lists = [join(dir, "books.json"), join(dir, "licensed", "books.json")].filter((p) => existsSync(p));
 const books: Book[] = lists.flatMap((p) => JSON.parse(readFileSync(p, "utf8")));
 
+// New secret keys (sb_secret_...) go in apikey only; legacy service_role keys (JWTs) also go in authorization.
+const keyHeaders = (k: string): Record<string, string> => (k.startsWith("eyJ") ? { apikey: k, authorization: `Bearer ${k}` } : { apikey: k });
+
 async function db(path: string, init: RequestInit = {}) {
-  const r = await fetch(`${url}/rest/v1/${path}`, { ...init, headers: { apikey: key!, authorization: `Bearer ${key}`, "content-type": "application/json", prefer: "return=representation", ...(init.headers ?? {}) } });
+  const r = await fetch(`${url}/rest/v1/${path}`, { ...init, headers: { ...keyHeaders(key!), "content-type": "application/json", prefer: "return=representation", ...(init.headers ?? {}) } });
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
   return r.status === 204 ? null : r.json();
 }

@@ -1,3 +1,4 @@
+import { keyHeaders } from "./_shared";
 import { json } from "./_shared";
 
 // Deletes the signed-in user. Their profile and entries go with them (on delete cascade).
@@ -10,7 +11,7 @@ export async function POST(req: Request) {
   const me = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anon, authorization: `Bearer ${token}` } });
   if (!me.ok) return json({ error: "Sign in first." }, 401);
   const { id } = (await me.json()) as { id: string };
-  const r = await fetch(`${url}/auth/v1/admin/users/${id}`, { method: "DELETE", headers: { apikey: admin, authorization: `Bearer ${admin}` } });
+  const r = await fetch(`${url}/auth/v1/admin/users/${id}`, { method: "DELETE", headers: keyHeaders(admin) });
   if (!r.ok) return json({ error: "Couldn't delete right now. Nothing was removed." }, 502);
   return json({ ok: true });
 }

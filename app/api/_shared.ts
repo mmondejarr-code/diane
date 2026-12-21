@@ -66,12 +66,15 @@ export async function isAdmin(req: Request): Promise<boolean> {
 }
 
 // The database as the server sees it: with the service_role key, past row-level security.
+// New secret keys (sb_secret_...) go in apikey only; legacy service_role keys (JWTs) also go in authorization.
+export const keyHeaders = (k: string): Record<string, string> => (k.startsWith("eyJ") ? { apikey: k, authorization: `Bearer ${k}` } : { apikey: k });
+
 export async function admin(path: string, init: RequestInit = {}) {
   const { url, svc } = SB();
   if (!url || !svc) throw new Error("The library isn't set up on the server yet.");
   const r = await fetch(`${url}/rest/v1/${path}`, {
     ...init,
-    headers: { apikey: svc, authorization: `Bearer ${svc}`, "content-type": "application/json", prefer: "return=representation", ...(init.headers ?? {}) },
+    headers: { ...keyHeaders(svc), "content-type": "application/json", prefer: "return=representation", ...(init.headers ?? {}) },
   });
   if (!r.ok) throw new Error(`Database said no (${r.status}).`);
   return r.status === 204 ? null : r.json();
