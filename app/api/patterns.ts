@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CHARACTER } from "./_character";
+import { MAJORS } from "../src/lib/tarot";
 import { client, MODEL, json, authorized, missingKey, line, textOf, type EntryIn } from "./_shared";
 
 export const PLANTS = ["marigold", "rue", "rosemary", "lavender", "yarrow", "mugwort", "chamomile", "sage", "damiana", "passionflower"] as const;
@@ -11,6 +12,8 @@ const Pattern = z.object({
   evidence_ids: z.array(z.string()),
   counter_ids: z.array(z.string()),
   question: z.string(),
+  archetype: z.number().int(),
+  archetype_line: z.string(),
 });
 const Out = z.object({ patterns: z.array(Pattern) });
 
@@ -22,7 +25,7 @@ const schema = {
       type: "array",
       items: {
         type: "object", additionalProperties: false,
-        required: ["title", "reading", "plant", "evidence_ids", "counter_ids", "question"],
+        required: ["title", "reading", "plant", "evidence_ids", "counter_ids", "question", "archetype", "archetype_line"],
         properties: {
           title: { type: "string" },
           reading: { type: "string" },
@@ -30,6 +33,8 @@ const schema = {
           evidence_ids: { type: "array", items: { type: "string" } },
           counter_ids: { type: "array", items: { type: "string" } },
           question: { type: "string" },
+          archetype: { type: "integer" },
+          archetype_line: { type: "string" },
         },
       },
     },
@@ -47,6 +52,9 @@ For each pattern:
 - evidence_ids: ids of the entries that show the pattern. Only real ids from the list.
 - counter_ids: ids of entries where the condition happened but the pattern did not. Be honest: this is how the user can check you.
 - question: one question for the user.
+- archetype: only when the pattern clearly embodies one of the Tarot de Marseille's Major Arcana, its number (Marseille numbering: VIII is Justice, XI is Strength, XIII has no name); otherwise -1. Don't force it: most patterns have none. A recurring house in dreams may be La Maison Dieu; a cycle that keeps returning, La Roue de Fortune; a long suspension or waiting, Le Pendu.
+- archetype_line: if there is an archetype, one sentence in the user's language on how the pattern echoes the card, as an image to think with, never a verdict. The card's name is shown above it, so don't start with the name. Otherwise "".
+The cards: ${MAJORS.map((c) => `${c.n} ${c.fr || "(XIII, no name)"}`).join(", ")}.
 Include a sky pattern (moon phase, retrograde) only if the entries support it; if the user seems to believe in one the data does not support, you may report that as a pattern that made no difference.`;
 
 export async function POST(req: Request) {
@@ -76,7 +84,8 @@ export async function POST(req: Request) {
       const total = evidence.length + counter.length;
       const ratio = total ? evidence.length / total : 0;
       const status = evidence.length >= 4 && ratio >= 0.6 ? "holds" : evidence.length >= 2 && ratio >= 0.5 ? "hunch" : "no_difference";
-      return { title: p.title, reading: p.reading, plant: p.plant, question: p.question, evidence, counter, status, count: `${evidence.length} of ${total}` };
+      const archetype = p.archetype >= 0 && p.archetype <= 21 && p.archetype_line.trim() ? { card: p.archetype, line: p.archetype_line.trim() } : null;
+      return { title: p.title, reading: p.reading, plant: p.plant, question: p.question, archetype, evidence, counter, status, count: `${evidence.length} of ${total}` };
     }).filter((p) => p.evidence.length + p.counter.length > 0);
     return json({ patterns });
   } catch (e: any) {

@@ -260,11 +260,11 @@ main.dream { animation: dusk .7s ease both; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
 
-/* Today's reading and card */
+/* Today's reading; the Marseille card shown with a pattern */
 .reading { margin: 26px auto 0; max-width: 34rem; text-align: left; border-top: 1px solid var(--line); padding-top: 18px; animation: ink .6s ease both; }
 .reading-text { font: 19px/1.45 var(--serif); margin: 0; color: var(--ink); }
 .reading-wait { font: italic 16px var(--serif); color: var(--mute); margin-top: 22px; animation: breathe 1.8s ease-in-out infinite; }
-.card-of-day { display: flex; gap: 16px; align-items: center; margin-top: 18px; }
+.archetype { display: flex; gap: 16px; align-items: center; margin: 18px 0; text-align: left; }
 .tarot { flex: none; width: 58px; height: 100px; border: 1.5px solid var(--ink); background: var(--card); box-shadow: 3px 3px 0 var(--line); display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 6px 3px; }
 .tarot-n { font: 13px var(--mono); letter-spacing: 1px; color: var(--accent); }
 .tarot-name { font: 8px/1.1 var(--mono); letter-spacing: .5px; text-transform: uppercase; text-align: center; color: var(--ink); }

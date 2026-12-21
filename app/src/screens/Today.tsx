@@ -4,7 +4,6 @@ import type { Entry, Profile } from "../lib/db";
 import { useEffect, useState } from "react";
 import { daysUntil, skyAt } from "../lib/sky";
 import { todaysReading, type Reading } from "../lib/compose";
-import { MAJORS, cardName } from "../lib/tarot";
 
 function skyLine(): string {
   const s = skyAt();
@@ -39,16 +38,6 @@ export default function Today({ profile, entries, onSaved }: { profile: Profile 
       {reading && reading !== "loading" && (
         <section className="reading" aria-label="Today's reading">
           <p className="reading-text">{reading.reading}</p>
-          <div className="card-of-day">
-            <div className="tarot" aria-hidden>
-              <span className="tarot-n">{MAJORS[reading.card]?.roman}</span>
-              <span className="tarot-name">{MAJORS[reading.card]?.fr || "\u00a0"}</span>
-            </div>
-            <div>
-              <p className="tarot-title">{cardName(reading.card, reading.lang)}</p>
-              <p className="tarot-line">{reading.card_line}</p>
-            </div>
-          </div>
           {reading.sources.length > 0 && <p className="reading-src">From {reading.sources.map((s) => `“${s}”`).join(", ")}</p>}
         </section>
       )}

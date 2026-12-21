@@ -1,11 +1,12 @@
 import { useState } from "react";
 import type { Entry } from "../lib/db";
 import { readPatterns } from "../lib/compose";
+import { MAJORS, cardName } from "../lib/tarot";
 
 // Each pattern keeps its plant; the art comes later, the name and meaning now.
 const PLANT: Record<string, string> = { marigold: "Marigold · what you carry", rue: "Rue · boundaries", rosemary: "Rosemary · memory", lavender: "Lavender · sleep", yarrow: "Yarrow · the body", mugwort: "Mugwort · dreams", chamomile: "Chamomile · anxiety", sage: "Sage · endings", damiana: "Damiana · desire", passionflower: "Passionflower · a busy mind" };
 
-interface P { title: string; reading: string; plant: string; question: string; evidence: string[]; counter: string[]; status: "holds" | "hunch" | "no_difference"; count: string }
+interface P { title: string; reading: string; plant: string; question: string; archetype?: { card: number; line: string } | null; evidence: string[]; counter: string[]; status: "holds" | "hunch" | "no_difference"; count: string }
 const NEED = 12;
 const STATUS = { holds: "Holds", hunch: "Diane is noticing…", no_difference: "Made no difference" };
 
@@ -39,6 +40,18 @@ export default function Patterns({ entries }: { entries: Entry[] }) {
       <p className="status">{STATUS[open.status]} · {open.count} entries</p>
       <h1>{open.title}</h1>
       <p className="reading">{open.reading}</p>
+      {open.archetype && MAJORS[open.archetype.card] && (
+        <div className="archetype">
+          <div className="tarot" aria-hidden>
+            <span className="tarot-n">{MAJORS[open.archetype.card].roman}</span>
+            <span className="tarot-name">{MAJORS[open.archetype.card].fr || "\u00a0"}</span>
+          </div>
+          <div>
+            <p className="tarot-title">{cardName(open.archetype.card, navigator.language)}</p>
+            <p className="tarot-line">{open.archetype.line}</p>
+          </div>
+        </div>
+      )}
       <p className="question">{open.question}</p>
       <details><summary>Show me the entries ›</summary>
         <ul className="evidence">
@@ -62,7 +75,7 @@ export default function Patterns({ entries }: { entries: Entry[] }) {
             <button key={p.title} className={"card " + p.status} onClick={() => setOpen(p)}>
               <span className={"plant " + p.status}>{PLANT[p.plant]}</span>
               <span className="t">{p.title}</span>
-              <span className="c">{STATUS[p.status]} · {p.count}</span>
+              <span className="c">{STATUS[p.status]} · {p.count}{p.archetype && MAJORS[p.archetype.card] ? ` · ${MAJORS[p.archetype.card].roman || "0"}` : ""}</span>
             </button>
           ))}
         </div>
