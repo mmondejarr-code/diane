@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useVoice, canListen } from "../lib/voice";
 import { answer, doneForNow } from "../lib/compose";
+import LangSwitch from "./LangSwitch";
 import type { Entry, Profile } from "../lib/db";
 
 // The exchange under an entry: Diane's replies and questions, your answers, and a box to answer her latest question.
@@ -38,6 +39,7 @@ export default function Thread({ entry, profile, onChange, error, dark }: {
                   : <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>}
               </button>
             )}
+            {canListen && <LangSwitch disabled={v.listening} />}
             <button className="btn" onClick={send} disabled={!v.text.trim() || v.listening}>Answer</button>
             <button className="link" onClick={async () => onChange(await doneForNow(entry))}>Done for now</button>
           </div>

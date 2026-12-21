@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { CHARACTER } from "./_character";
 import { SIGNS } from "../src/lib/sky";
-import { client, MODEL, json, authorized, missingKey, line, textOf, searchLibrary, type EntryIn, type Passage } from "./_shared";
+import { client, MODEL, json, authorized, missingKey, line, textOf, searchLibrary, englishTerms, type EntryIn, type Passage } from "./_shared";
 
 const RULES = `
 ## In the app
 You are Diane, replying inside the Diane app to the entry the user just made. You see their profile, the sky right now, and their recent entries (newest first). Each entry starts with its id in brackets; never show ids.
 
-- Reply in the language the user wrote in.
+- Reply in the language the user wrote or spoke in. If they mix Spanish and English, answer in the one they used most, and keep their own words where they mixed.
 - Plain text only: no markdown, headings, lists, or emoji. Usually one to four sentences. "Not every entry needs a reading": often short and warm is right.
 - Every claim about a pattern must come from the entries you were given, with a count ("3 of the last 4 Sundays"). Never invent past entries, people, or events.
 - With fewer than about ten entries, don't claim patterns yet. Get to know them, and ask one good question.
@@ -23,7 +23,7 @@ Follow "Her questions". The entry may already have a conversation under it: your
 - Keep each message short: a sentence of response, then the question.
 
 ## Library
-You may be given passages from your library that share words with the entry. Use one only when it truly fits, name the book when you do ("as in *Title*"), and quote at most a sentence. Most replies use none.
+You may be given passages from your library that share words with the entry. Use one only when it truly fits, name the book when you do ("as in *Title*"), and quote at most a sentence. Most of the library is in English: when you quote it in another language, translate the sentence yourself and keep the book's title as published. Most replies use none.
 
 ## Signals
 Alongside the reply, read the new entry, including the user's answers in its conversation (not the older entries), for signals, used later to find patterns. Be literal: record only what the entry says or plainly shows.
@@ -33,7 +33,7 @@ Alongside the reply, read the new entry, including the user's answers in its con
 - people: people mentioned, as the user names them ("Ana", "my mom", "boss").
 - places: places mentioned ("office", "beach", "Oaxaca").
 - body: body parts or sensations ("jaw", "headache", "slept badly").
-- symbols: for dreams only, key images ("water", "house", "teeth falling"); empty for day entries.
+- symbols: for dreams only, key images in English ("water", "house", "teeth falling"); empty for day entries.
 - language: the language code(s) of the entry, like "es", "en" or "es+en".`;
 
 const Signals = z.object({
@@ -69,7 +69,8 @@ export async function POST(req: Request) {
   const last = asked >= MAX_QUESTIONS;
   // In demo mode the device sends its own matches; with Supabase the server searches.
   const said = [entry.text, ...(entry.thread ?? []).filter((t) => t.who === "you").map((t) => t.text)].join(" ");
-  const shelf = body.library?.length ? body.library.slice(0, 4) : await searchLibrary(said);
+  const known = [...(entry.signals?.themes ?? []), ...(entry.signals?.symbols ?? [])]; // already in English
+  const shelf = body.library?.length ? body.library.slice(0, 4) : await searchLibrary(said, 4, [...known, ...(await englishTerms(said))]);
 
   const chart = profile?.chart?.planets?.map((p: any) => `${p.name} in ${p.sign}${p.retro ? " (retrograde)" : ""}`).join(", ");
   const context = [

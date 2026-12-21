@@ -4,7 +4,14 @@ import { useEffect, useRef, useState } from "react";
 const SR: any = typeof window !== "undefined" && ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
 export const canListen = !!SR;
 
-export function useVoice(lang = navigator.language) {
+// Speech recognition needs to be told the language; it can't detect it. Diane remembers the last choice.
+export const LANGS = [{ code: "es-MX", label: "ES" }, { code: "en-US", label: "EN" }] as const;
+export function voiceLang(): string {
+  return localStorage.getItem("diane:voice") ?? (navigator.language.toLowerCase().startsWith("es") ? "es-MX" : "en-US");
+}
+export function setVoiceLang(code: string) { localStorage.setItem("diane:voice", code); }
+
+export function useVoice() {
   const [listening, setListening] = useState(false);
   const [text, setText] = useState("");
   const rec = useRef<any>(null);
@@ -15,7 +22,7 @@ export function useVoice(lang = navigator.language) {
   function start() {
     if (!SR) return false;
     const r = new SR();
-    r.lang = lang; r.continuous = true; r.interimResults = true;
+    r.lang = voiceLang(); r.continuous = true; r.interimResults = true;
     base.current = text ? text + " " : "";
     r.onresult = (ev: any) => {
       let s = "";

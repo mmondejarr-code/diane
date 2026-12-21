@@ -80,11 +80,33 @@ export async function admin(path: string, init: RequestInit = {}) {
 export interface Passage { title: string; author?: string | null; page?: number | null; text: string }
 
 // Keyword search: the longer words of the entry, any of them, best-matching passages first.
-export async function searchLibrary(q: string, n = 4): Promise<Passage[]> {
+export async function searchLibrary(q: string, n = 4, terms: string[] = []): Promise<Passage[]> {
   const { url, svc } = SB();
   if (!url || !svc) return [];
-  const words = [...new Set(q.toLowerCase().match(/\p{L}{5,}/gu) ?? [])].slice(0, 14);
+  // Words of 5+ letters from what they said, plus chosen keywords (such as English ones for a Spanish entry), which may be short ("moon").
+  const picked = terms.join(" ").toLowerCase().match(/\p{L}{3,}/gu) ?? [];
+  const words = [...new Set([...picked, ...(q.toLowerCase().match(/\p{L}{5,}/gu) ?? [])])].slice(0, 20);
   if (!words.length) return [];
   try { return (await admin("rpc/search_library", { method: "POST", body: JSON.stringify({ q: words.join(" or "), n }) })) as Passage[]; }
   catch { return []; }
+}
+
+// Most of the library is in English. For an entry in another language, ask for English keywords to search with.
+const SPANISH = /[ñ¿¡áéíóú]|\b(que|con|pero|una|estaba|soñé|sueño|mamá|porque|cuando|también|muy|tengo|estoy|hoy)\b/i;
+export async function englishTerms(text: string): Promise<string[]> {
+  if (!SPANISH.test(text)) return [];
+  try {
+    const msg = await client.beta.messages.create({
+      model: MODEL,
+      max_tokens: 1000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: { effort: "low", format: { type: "json_schema", schema: { type: "object", additionalProperties: false, required: ["terms"], properties: { terms: { type: "array", items: { type: "string" } } } } } },
+      system: "Give 4 to 10 English search keywords for the journal entry: its key images, feelings, people and themes, as single lowercase words (grandmother, water, grief, moon). Translate, don't interpret.",
+      messages: [{ role: "user", content: text.slice(0, 4000) }],
+    });
+    if (msg.stop_reason === "refusal") return [];
+    const terms = JSON.parse(textOf(msg)).terms;
+    return Array.isArray(terms) ? terms.filter((s: unknown) => typeof s === "string").slice(0, 10) : [];
+  } catch { return []; }
 }

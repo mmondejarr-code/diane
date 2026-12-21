@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import Mirror from "./Mirror";
 import Thread from "./Thread";
+import LangSwitch from "./LangSwitch";
 import { useVoice, canListen } from "../lib/voice";
 import { saveAndAsk } from "../lib/compose";
 import type { Entry, Profile } from "../lib/db";
@@ -33,6 +34,7 @@ export default function Capture({ kind, profile, onSaved, dark }: { kind: Entry[
   return (
     <section className={"capture" + (dark ? " dark" : "")}>
       <Mirror listening={v.listening} busy={busy} onClick={tap} />
+      {canListen && !busy && <LangSwitch disabled={v.listening} />}
       {v.listening && <p className="listening">Mm. I'm here.</p>}
       {(writing || hasText) && !busy && (
         <textarea ref={area} value={v.text} onChange={(e) => v.setText(e.target.value)} rows={4}

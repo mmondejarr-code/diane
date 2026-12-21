@@ -115,6 +115,13 @@ textarea { resize: vertical; }
 .thread .answer .row { justify-content: flex-start; }
 .mic { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--ink); background: #160E0B; color: #E0502C; display: grid; place-items: center; flex: none; }
 .mic.on { background: var(--accent); color: var(--on-accent); animation: breathe 1.6s ease-in-out infinite; }
+.lang { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: transparent; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--mute); min-height: 32px; align-items: center; flex: none; }
+.lang span { padding: 4px 9px; border-radius: 999px; transition: background .2s, color .2s; }
+.lang span.on { background: var(--ink); color: var(--bg); }
+.lang:disabled { opacity: .45; }
+.capture .lang { margin: 10px auto 0; display: flex; width: max-content; }
+.dark .lang { border-color: #4A3D33; color: #A3947F; }
+.dark .lang span.on { background: var(--night-ink); color: var(--night); }
 .thread.dark .you { background: #1E1612; border-color: #4A3D32; color: var(--night-ink); }
 .thread.dark textarea { background: #1E1612; color: var(--night-ink); border-color: #4A3D32; }
 .thread.dark .link { color: #D9CBB4; }
