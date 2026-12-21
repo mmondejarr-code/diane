@@ -19,8 +19,8 @@ export default function Today({ profile, entries, onSaved }: { profile: Profile 
   const todays = entries.filter((e) => new Date(e.created_at).toDateString() === now.toDateString());
   return (
     <main className="page today">
-      <header className="tab"><Moon phase={s.moonPhase} size={18} label={s.phase} />{s.phase} · {s.moonSign}</header>
-      <h1>{hello}{profile ? `, ${profile.name}` : ""}.</h1>
+      <header className="tab"><Moon phase={s.moonPhase} size={18} label={s.phase} />{s.phase} · {Math.round(s.illumination * 100)}% · {s.moonSign}</header>
+      <h1>{hello}{profile ? `, ${profile.name.trim().split(/\s+/)[0]}` : ""}.</h1>
       <p className="sub">{todays.length ? "You already wrote today. Something else?" : "What's with you today?"}</p>
       <Capture kind="day" profile={profile} onSaved={onSaved} />
       <p className="sky">{skyLine()}{s.eclipse ? ` ${s.eclipse}.` : ""}</p>

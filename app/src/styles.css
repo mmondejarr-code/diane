@@ -224,7 +224,7 @@ select { font: 17px var(--sans); color: var(--ink); width: 100%; background: var
 
 /* moon */
 .moon { flex: none; }
-.moon .lit { fill: #EDE3D1; }
+.moon .lit { fill: #E6D2A2; } /* moonlight, so the lit part stands out from the paper */
 .moon .dark { fill: #2A1F18; }
 .moon .rim { fill: none; stroke: var(--mute); stroke-width: 3; stroke-opacity: .6; }
 
