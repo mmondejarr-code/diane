@@ -42,13 +42,12 @@ export default function Patterns({ entries }: { entries: Entry[] }) {
       <p className="reading">{open.reading}</p>
       {open.archetype && MAJORS[open.archetype.card] && (
         <div className="archetype">
-          <div className="tarot" aria-hidden>
-            <span className="tarot-n">{MAJORS[open.archetype.card].roman}</span>
-            <span className="tarot-name">{MAJORS[open.archetype.card].fr || "\u00a0"}</span>
-          </div>
+          <img className="tarot-img" src={`/tarot/${String(open.archetype.card).padStart(2, "0")}.webp`} width={400} height={712}
+            alt={`${MAJORS[open.archetype.card].roman} ${cardName(open.archetype.card, navigator.language)}, Tarot de Marseille, Conver 1760`} />
           <div>
             <p className="tarot-title">{cardName(open.archetype.card, navigator.language)}</p>
             <p className="tarot-line">{open.archetype.line}</p>
+            <p className="tarot-credit">Conver 1760, restored by Tarot World Project · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>
           </div>
         </div>
       )}

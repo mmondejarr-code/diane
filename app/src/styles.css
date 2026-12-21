@@ -300,6 +300,10 @@ html.vt[data-to="night"] { background: var(--night); }
 .tarot-n { font: 13px var(--mono); letter-spacing: 1px; color: var(--accent); }
 .tarot-name { font: 8px/1.1 var(--mono); letter-spacing: .5px; text-transform: uppercase; text-align: center; color: var(--ink); }
 .tarot-title { font: italic 600 18px var(--serif); margin: 0; }
+.tarot-img { flex: none; width: 104px; height: auto; border-radius: 4px; box-shadow: 0 6px 18px rgba(42, 20, 10, .25); animation: ink .7s ease both; }
+.tarot-credit { font: 10px/1.4 var(--mono); color: var(--mute); margin: 10px 0 0; }
+.tarot-credit a { color: inherit; }
+.archetype { align-items: flex-start !important; }
 .tarot-line { font: 15px/1.4 var(--serif); color: #5A4A3C; margin: 4px 0 0; }
 .reading-src { font: 11px var(--mono); color: var(--mute); margin: 14px 0 0; }
 @media (prefers-reduced-motion: reduce) { .reading, .reading-wait { animation: none; } }
