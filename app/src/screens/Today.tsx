@@ -19,10 +19,11 @@ export default function Today({ profile, entries, onSaved }: { profile: Profile 
   const h = now.getHours();
   const hello = h < 5 ? "Still up" : h < 12 ? "Good morning" : h < 19 ? "Good afternoon" : "Good evening";
   const [reading, setReading] = useState<Reading | null | "loading">("loading");
+  const [readErr, setReadErr] = useState<string | null>(null);
   useEffect(() => {
     if (!profile?.chart) return setReading(null);
     let live = true;
-    todaysReading(profile, entries).then((r) => live && setReading(r)).catch(() => live && setReading(null));
+    todaysReading(profile, entries).then((r) => live && setReading(r)).catch((e) => { if (live) { setReading(null); setReadErr(e?.message ?? "unknown error"); } });
     return () => { live = false; };
   }, [profile?.chart?.utc]); // eslint-disable-line react-hooks/exhaustive-deps
   const todays = entries.filter((e) => new Date(e.created_at).toDateString() === now.toDateString());
@@ -35,6 +36,7 @@ export default function Today({ profile, entries, onSaved }: { profile: Profile 
       <p className="sky">{skyLine()}{s.eclipse ? ` ${s.eclipse}.` : ""}</p>
       {s.transits?.[0] && <p className="sky">Today {s.transits[0].planet} is {s.transits[0].aspect === "opposite" ? "opposite" : s.transits[0].aspect} your {s.transits[0].natal}.</p>}
       {reading === "loading" && profile?.chart && <p className="reading-wait">Diane is reading your sky…</p>}
+      {readErr && <p className="reading-wait quiet">Your sky reading didn't come through: {readErr}</p>}
       {reading && reading !== "loading" && (
         <section className="reading" aria-label="Today's reading">
           <p className="reading-text">{reading.reading}</p>

@@ -272,3 +272,4 @@ main.dream { animation: dusk .7s ease both; }
 .tarot-line { font: 15px/1.4 var(--serif); color: #5A4A3C; margin: 4px 0 0; }
 .reading-src { font: 11px var(--mono); color: var(--mute); margin: 14px 0 0; }
 @media (prefers-reduced-motion: reduce) { .reading, .reading-wait { animation: none; } }
+.reading-wait.quiet { animation: none; font-size: 13px; }

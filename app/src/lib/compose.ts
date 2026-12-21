@@ -9,7 +9,7 @@ export async function post(path: string, body: unknown) {
   const token = await accessToken();
   const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error ?? "Diane is resting.");
+  if (!r.ok) throw new Error(j.error ?? `Diane is resting (${r.status}).`);
   return j;
 }
 
