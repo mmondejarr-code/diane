@@ -67,7 +67,7 @@ export default function Onboarding({ initial, onDone }: { initial?: Profile | nu
         </form>
       ) : (
         <div className="there">
-          <h2>There you are, {name.trim()}.</h2>
+          <h2>There you are, {name.trim().split(/\s+/)[0]}.</h2>
           <p>Sun in {sun}, Moon in {moon}{rising ? `, rising ${rising}` : ""}. That's the sky you started under. From here on, I'll set your days against it.</p>
           <button className="btn" onClick={() => onDone({ name: name.trim(), birth_date: date, birth_time: noTime ? null : time, birth_place: place!, chart })}>Begin</button>
         </div>
