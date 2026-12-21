@@ -9,29 +9,30 @@ Status:
 
 Public domain depends on the country. In the United States, works published before 1931 are free as of 2026. Mexico protects works for the author's life plus 100 years, one of the longest terms anywhere. When in doubt, mark it License.
 
-Tick a box once the book is in the library.
+Tick a box once the book is in the library. [x] in, [~] a stand-in is in, [ ] missing.
+Downloaded texts are in `library/` (listed in `library/books.json`). Load them with `app/scripts/import-library.ts` once Supabase exists.
 
 ## Free: public domain (old editions and translations)
 
 | In | Book | Author | Edition to use |
 |---|---|---|---|
-| [ ] | The Varieties of Religious Experience | William James | 1902 original |
-| [ ] | Essays | Michel de Montaigne | Florio (1603) or Cotton (1685) translation |
-| [ ] | The Interior Castle (*El castillo interior*) | Teresa of Ávila | Spanish original; Stanbrook English translation (1921) |
-| [ ] | Dark Night of the Soul (*Noche oscura*) | St. John of the Cross | Spanish original; David Lewis English translation (1864) |
-| [ ] | Scivias and Physica | Hildegard von Bingen | Latin originals. Most English translations are modern: License |
-| [ ] | The Masnavi | Rumi | Whinfield (1898) or Nicholson translation. Coleman Barks versions: License |
-| [ ] | The Secret Doctrine (1888), Isis Unveiled (1877) | Helena Blavatsky | Originals. Leave out the racial theories, as the spec says |
-| [ ] | The Emerald Tablet | Hermes Trismegistus (attributed) | Old translations, such as Isaac Newton's |
-| [ ] | Thrice-Greatest Hermes *(suggested)* | G. R. S. Mead | 1906; Hermeticism |
-| [ ] | The Kybalion *(suggested)* | "Three Initiates" | 1908; Hermetic principles |
-| [ ] | I Ching | Traditional | James Legge translation (1882). Wilhelm/Baynes (1950): License |
-| [ ] | Zhuangzi (the butterfly dream) | Zhuangzi | Legge (1891) or Giles (1889) translation |
-| [ ] | Oneirocritica *(suggested old dream book)* | Artemidorus | Old English translation (1644 and later reprints) |
-| [ ] | 10,000 Dreams Interpreted *(suggested old dream book)* | Gustavus Hindman Miller | 1901 |
-| [ ] | The Tarot of the Bohemians *(suggested, Marseille-era meanings)* | Papus | 1889; English 1892 |
-| [ ] | Nasreddin Hodja tales | Traditional | Old collections only |
-| [ ] | Zen koans *(suggested source)* | Soyen Shaku, Sermons of a Buddhist Abbot | 1906. *Zen Flesh, Zen Bones* (1957): License |
+| [x] | The Varieties of Religious Experience | William James | 1902 original. **In:** Gutenberg #621 |
+| [x] | Essays | Michel de Montaigne | Florio (1603) or Cotton (1685) translation. **In:** Cotton, Hazlitt edition, Gutenberg #3600 |
+| [~] | The Interior Castle (*El castillo interior*) | Teresa of Ávila | Spanish original; Stanbrook English translation (1921). **Not on Gutenberg.** Stand-in: her *Life*, Lewis 1870, Gutenberg #8120 |
+| [ ] | Dark Night of the Soul (*Noche oscura*) | St. John of the Cross | Spanish original; David Lewis English translation (1864). **Missing:** not on Gutenberg |
+| [ ] | Scivias and Physica | Hildegard von Bingen | Latin originals. Most English translations are modern: License. **Missing** |
+| [~] | The Masnavi | Rumi | Whinfield (1898) or Nicholson translation. Coleman Barks versions: License. **In instead:** Redhouse 1881 (Book I), Gutenberg #61724 |
+| [x] | The Secret Doctrine (1888), Isis Unveiled (1877) | Helena Blavatsky | Originals. Leave out the racial theories, as the spec says. **In:** Secret Doctrine in 4 volumes (#54824, #54488, #56880, #61626), Isis Unveiled in 2 (#68705, #75871) |
+| [ ] | The Emerald Tablet | Hermes Trismegistus (attributed) | Old translations, such as Isaac Newton's. **Missing:** not on Gutenberg |
+| [ ] | Thrice-Greatest Hermes *(suggested)* | G. R. S. Mead | 1906; Hermeticism. **Missing:** not on Gutenberg |
+| [x] | The Kybalion *(suggested)* | "Three Initiates" | 1908; Hermetic principles. **In:** Gutenberg #14209 |
+| [ ] | I Ching | Traditional | James Legge translation (1882). Wilhelm/Baynes (1950): License. **Missing:** not on Gutenberg |
+| [x] | Zhuangzi (the butterfly dream) | Zhuangzi | Legge (1891) or Giles (1889) translation. **In:** Giles, Gutenberg #59709 |
+| [ ] | Oneirocritica *(suggested old dream book)* | Artemidorus | Old English translation (1644 and later reprints). **Missing:** not on Gutenberg |
+| [x] | 10,000 Dreams Interpreted *(suggested old dream book)* | Gustavus Hindman Miller | 1901. **In:** Gutenberg #926 |
+| [ ] | The Tarot of the Bohemians *(suggested, Marseille-era meanings)* | Papus | 1889; English 1892. **Missing:** not on Gutenberg |
+| [x] | Nasreddin Hodja tales | Traditional | Old collections only. **In:** Borrow's *Turkish Jester*, Gutenberg #16244 |
+| [~] | Zen koans *(suggested source)* | Soyen Shaku, Sermons of a Buddhist Abbot | 1906. *Zen Flesh, Zen Bones* (1957): License. **Not on Gutenberg.** Stand-in: Nukariya, *Religion of the Samurai* (1913), Gutenberg #5173 |
 
 ## License: copyrighted, covered by your license
 

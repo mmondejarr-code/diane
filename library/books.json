@@ -1,0 +1,122 @@
+[
+  {
+    "file": "james-varieties.txt",
+    "title": "The Varieties of Religious Experience",
+    "author": "William James",
+    "edition": "1902",
+    "origin": "Project Gutenberg #621",
+    "license": "public_domain"
+  },
+  {
+    "file": "montaigne-essays.txt",
+    "title": "Essays of Michel de Montaigne",
+    "author": "Michel de Montaigne",
+    "edition": "Charles Cotton translation, W. C. Hazlitt edition",
+    "origin": "Project Gutenberg #3600",
+    "license": "public_domain"
+  },
+  {
+    "file": "teresa-life.txt",
+    "title": "The Life of St. Teresa of Jesus",
+    "author": "Teresa of Ávila",
+    "edition": "David Lewis translation, 1870",
+    "origin": "Project Gutenberg #8120",
+    "license": "public_domain"
+  },
+  {
+    "file": "rumi-mesnevi.txt",
+    "title": "The Mesnevi, Book I",
+    "author": "Rumi",
+    "edition": "James W. Redhouse translation, 1881",
+    "origin": "Project Gutenberg #61724",
+    "license": "public_domain"
+  },
+  {
+    "file": "blavatsky-secret-1.txt",
+    "title": "The Secret Doctrine, Vol. 1",
+    "author": "Helena Blavatsky",
+    "edition": "1888 edition, in Gutenberg's four-volume printing",
+    "origin": "Project Gutenberg #54824",
+    "license": "public_domain"
+  },
+  {
+    "file": "blavatsky-secret-2.txt",
+    "title": "The Secret Doctrine, Vol. 2",
+    "author": "Helena Blavatsky",
+    "edition": "1888 edition, in Gutenberg's four-volume printing",
+    "origin": "Project Gutenberg #54488",
+    "license": "public_domain"
+  },
+  {
+    "file": "blavatsky-secret-3.txt",
+    "title": "The Secret Doctrine, Vol. 3",
+    "author": "Helena Blavatsky",
+    "edition": "1888 edition, in Gutenberg's four-volume printing",
+    "origin": "Project Gutenberg #56880",
+    "license": "public_domain"
+  },
+  {
+    "file": "blavatsky-secret-4.txt",
+    "title": "The Secret Doctrine, Vol. 4",
+    "author": "Helena Blavatsky",
+    "edition": "1888 edition, in Gutenberg's four-volume printing",
+    "origin": "Project Gutenberg #61626",
+    "license": "public_domain"
+  },
+  {
+    "file": "blavatsky-isis-1.txt",
+    "title": "Isis Unveiled, Vol. 1: Science",
+    "author": "Helena Blavatsky",
+    "edition": "1877",
+    "origin": "Project Gutenberg #68705",
+    "license": "public_domain"
+  },
+  {
+    "file": "blavatsky-isis-2.txt",
+    "title": "Isis Unveiled, Vol. 2: Theology",
+    "author": "Helena Blavatsky",
+    "edition": "1877",
+    "origin": "Project Gutenberg #75871",
+    "license": "public_domain"
+  },
+  {
+    "file": "kybalion.txt",
+    "title": "The Kybalion",
+    "author": "Three Initiates",
+    "edition": "1908",
+    "origin": "Project Gutenberg #14209",
+    "license": "public_domain"
+  },
+  {
+    "file": "zhuangzi.txt",
+    "title": "Chuang Tzu: Mystic, Moralist, and Social Reformer",
+    "author": "Zhuangzi",
+    "edition": "Herbert A. Giles translation, 1889",
+    "origin": "Project Gutenberg #59709",
+    "license": "public_domain"
+  },
+  {
+    "file": "miller-dreams.txt",
+    "title": "Ten Thousand Dreams Interpreted",
+    "author": "Gustavus Hindman Miller",
+    "edition": "1901",
+    "origin": "Project Gutenberg #926",
+    "license": "public_domain"
+  },
+  {
+    "file": "nasreddin-turkish-jester.txt",
+    "title": "The Turkish Jester, or The Pleasantries of Cogia Nasr Eddin Effendi",
+    "author": "Nasreddin Hodja (tales)",
+    "edition": "George Borrow translation, 1884",
+    "origin": "Project Gutenberg #16244",
+    "license": "public_domain"
+  },
+  {
+    "file": "nukariya-zen.txt",
+    "title": "The Religion of the Samurai: A Study of Zen Philosophy and Discipline",
+    "author": "Kaiten Nukariya",
+    "edition": "1913",
+    "origin": "Project Gutenberg #5173",
+    "license": "public_domain"
+  }
+]

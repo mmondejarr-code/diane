@@ -1,0 +1,31 @@
+// Loads the books in ../library into Diane's library on Supabase.
+// Run once Diane is online:  SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npx tsx scripts/import-library.ts
+// Each book is a .txt file listed in ../library/books.json. Books already on the shelf (same title) are skipped.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { split } from "../src/lib/split";
+
+const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!url || !key) { console.error("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY first."); process.exit(1); }
+const dir = join(import.meta.dirname, "..", "..", "library");
+
+interface Book { file: string; title: string; author?: string; edition?: string; origin?: string; license: "public_domain" | "licensed" | "own_notes"; license_holder?: string; terms?: string }
+const books: Book[] = JSON.parse(readFileSync(join(dir, "books.json"), "utf8"));
+
+async function db(path: string, init: RequestInit = {}) {
+  const r = await fetch(`${url}/rest/v1/${path}`, { ...init, headers: { apikey: key!, authorization: `Bearer ${key}`, "content-type": "application/json", prefer: "return=representation", ...(init.headers ?? {}) } });
+  if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+  return r.status === 204 ? null : r.json();
+}
+
+const shelf = new Set(((await db("library_sources?select=title")) as { title: string }[]).map((s) => s.title));
+for (const b of books) {
+  if (shelf.has(b.title)) { console.log(`skip  ${b.title} (already on the shelf)`); continue; }
+  const passages = split([{ page: null, text: readFileSync(join(dir, b.file), "utf8") }]);
+  const { file, ...meta } = b;
+  const [source] = await db("library_sources", { method: "POST", body: JSON.stringify(meta) });
+  for (let i = 0; i < passages.length; i += 200)
+    await db("library_passages", { method: "POST", body: JSON.stringify(passages.slice(i, i + 200).map((p) => ({ ...p, source_id: source.id }))), headers: { prefer: "return=minimal" } });
+  await db(`library_sources?id=eq.${source.id}`, { method: "PATCH", body: JSON.stringify({ passages: passages.length }), headers: { prefer: "return=minimal" } });
+  console.log(`added ${b.title}: ${passages.length} passages`);
+}
