@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { useEffect, useState } from "react";
 import Nav from "./components/Nav";
 import Welcome from "./screens/Welcome";
@@ -38,7 +39,14 @@ export default function App() {
 
   useEffect(() => {
     load();
-    const onHash = () => { setAt(route()); window.scrollTo(0, 0); };
+    const onHash = () => {
+      const go = () => { setAt(route()); window.scrollTo(0, 0); };
+      // Between Today and Dreams the mirror holds still and the room changes around it.
+      const d = document as Document & { startViewTransition?: (f: () => void) => { finished: Promise<void> } };
+      if (!d.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
+      document.documentElement.classList.add("vt");
+      d.startViewTransition(() => flushSync(go)).finished.finally(() => document.documentElement.classList.remove("vt"));
+    };
     addEventListener("hashchange", onHash);
     // Lock again after a while in the background.
     let away = 0;

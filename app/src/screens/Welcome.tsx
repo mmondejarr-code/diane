@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Mirror from "../components/Mirror";
 import { demo, sendPasswordReset, signInWithEmail, signInWithGoogle } from "../lib/db";
 
 // Google sign-in shows only once it is turned on in Supabase (Authentication → Providers → Google) and VITE_GOOGLE_LOGIN=on in Vercel.
@@ -25,26 +26,34 @@ export default function Welcome({ onIn }: { onIn: () => void }) {
   }
 
   return (
-    <main className="welcome">
+    <main className={"welcome" + (email ? " open" : "")}>
       <div className="welcome-title">
+        <Mirror listening={false} onClick={() => setEmail(true)} />
         <h1>Diane</h1>
         <p>A journal that listens, and reads your days against the sky.</p>
       </div>
       <div className="welcome-actions">
         {!email ? (
-          <>
-            {GOOGLE && <button className="btn light" onClick={signInWithGoogle}>Continue with Google</button>}
-            <button className={"btn " + (GOOGLE ? "ghost" : "light")} onClick={() => setEmail(true)}>{GOOGLE ? "Use email and password" : "Sign in or create an account"}</button>
-          </>
+          <div className="welcome-step" key="door">
+            <button className="btn pill" onClick={() => setEmail(true)}>Come in</button>
+            {GOOGLE && <button className="btn pill ghost" onClick={signInWithGoogle}>Continue with Google</button>}
+          </div>
         ) : (
-          <form onSubmit={submit} className="email-form">
-            <input name="email" type="email" placeholder="Email" required autoComplete="email" />
-            <input name="password" type="password" placeholder="Password" required minLength={8} autoComplete={create ? "new-password" : "current-password"} />
+          <form onSubmit={submit} className="email-form welcome-step" key={create ? "new" : "back"}>
+            <p className="welcome-say">{create ? "First time? Tell me where to find you." : "Welcome back. Remind me who you are."}</p>
+            <label className="field"><span>Your email</span>
+              <input name="email" type="email" required autoComplete="email" autoFocus />
+            </label>
+            <label className="field"><span>{create ? "A password, eight letters or more" : "Your password"}</span>
+              <input name="password" type="password" required minLength={8} autoComplete={create ? "new-password" : "current-password"} />
+            </label>
             {err && <p className="err">{err}</p>}
             {note && <p className="fine">{note}</p>}
-            <button className="btn light">{create ? "Create account" : "Sign in"}</button>
-            <button type="button" className="link" onClick={() => setCreate(!create)}>{create ? "I already have an account" : "I'm new here"}</button>
-            {!create && <button type="button" className="link" onClick={(e) => reset(e.currentTarget.form)}>Forgot your password?</button>}
+            <button className="btn pill">{create ? "Begin" : "Open my journal"}</button>
+            <div className="welcome-links">
+              <button type="button" className="link" onClick={() => { setErr(null); setCreate(!create); }}>{create ? "I've been here before" : "I'm new here"}</button>
+              {!create && <button type="button" className="link" onClick={(e) => reset(e.currentTarget.form)}>Forgot it?</button>}
+            </div>
           </form>
         )}
         {demo && <p className="fine">Demo mode: everything stays on this device.</p>}

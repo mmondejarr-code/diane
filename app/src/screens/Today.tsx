@@ -29,20 +29,22 @@ export default function Today({ profile, entries, onSaved }: { profile: Profile 
   const todays = entries.filter((e) => new Date(e.created_at).toDateString() === now.toDateString());
   return (
     <main className="page today">
-      <header className="tab"><Moon phase={s.moonPhase} size={18} label={s.phase} />{s.phase} · {Math.round(s.illumination * 100)}% · {s.moonSign}</header>
+      <div className="lead">
+      <button className="tab" onClick={() => document.getElementById("sky")?.scrollIntoView({ behavior: "smooth" })} aria-label="Read what today's sky means for you"><Moon phase={s.moonPhase} size={18} label={s.phase} />{s.phase} · {Math.round(s.illumination * 100)}% · {s.moonSign}<span className="down" aria-hidden>↓</span></button>
       <h1>{hello}{profile ? `, ${profile.name.trim().split(/\s+/)[0]}` : ""}.</h1>
       <p className="sub">{todays.length ? "You already wrote today. Something else?" : "What's with you today?"}</p>
+      </div>
       <Capture kind="day" profile={profile} onSaved={onSaved} />
-      <p className="sky">{skyLine()}{s.eclipse ? ` ${s.eclipse}.` : ""}</p>
-      {s.transits?.[0] && <p className="sky">Today {s.transits[0].planet} is {s.transits[0].aspect === "opposite" ? "opposite" : s.transits[0].aspect} your {s.transits[0].natal}.</p>}
-      {reading === "loading" && profile?.chart && <p className="reading-wait">Diane is reading your sky…</p>}
-      {readErr && <p className="reading-wait quiet">Your sky reading didn't come through: {readErr}</p>}
-      {reading && reading !== "loading" && (
-        <section className="reading" aria-label="Today's reading">
-          <p className="reading-text">{reading.reading}</p>
-          {reading.sources.length > 0 && <p className="reading-src">From {reading.sources.map((s) => `“${s}”`).join(", ")}</p>}
-        </section>
-      )}
+      {/* What the sky means for this person comes first; the raw positions sit under it as fine print. */}
+      <section className="reading" id="sky" aria-label="Your sky today">
+        <h2 className="reading-label">Your sky today</h2>
+        {reading === "loading" && profile?.chart && <p className="reading-wait">Diane is reading your sky…</p>}
+        {readErr && <p className="reading-wait quiet">Your sky reading didn't come through: {readErr}</p>}
+        {reading && reading !== "loading" && <p className="reading-text">{reading.reading}</p>}
+        <p className="sky">{skyLine()}{s.eclipse ? ` ${s.eclipse}.` : ""}</p>
+        {s.transits?.[0] && <p className="sky">{s.transits[0].planet} {s.transits[0].aspect} your natal {s.transits[0].natal}.</p>}
+        {reading && reading !== "loading" && reading.sources.length > 0 && <p className="reading-src">From {reading.sources.map((s) => `“${s}”`).join(", ")}</p>}
+      </section>
       {h < 11 && <a className="dreamlink" href="#dream">Did you dream? Tell me before it fades ›</a>}
     </main>
   );
