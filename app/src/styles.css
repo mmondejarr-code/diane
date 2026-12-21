@@ -232,10 +232,10 @@ select { font: 17px var(--sans); color: var(--ink); width: 100%; background: var
 .evidence .counter { color: var(--mute); }
 
 /* nav */
-.nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 4px; padding: 6px 8px calc(6px + var(--safe-b)); background: color-mix(in srgb, var(--bg) 90%, transparent); border-top: 1px solid var(--line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 4px; padding: 6px 8px calc(6px + var(--safe-b)); background: var(--bg); border-top: 1px solid var(--line); z-index: 10; }
 .nav a { flex: 1; max-width: 120px; text-align: center; padding: 12px 0; color: var(--mute); text-decoration: none; font: 12px var(--mono); }
 .nav a[aria-current] { color: var(--ink); font-weight: 500; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 8px; }
-.nav.dark { background: rgba(18, 13, 10, .92); border-color: #3A2F26; }
+.nav.dark { background: var(--night); border-color: #3A2F26; }
 .nav.dark a { color: #A3947F; }
 .nav.dark a[aria-current] { color: var(--night-ink); }
 
