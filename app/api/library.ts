@@ -1,4 +1,4 @@
-import { json, isAdmin, admin } from "./_shared";
+import { json, isAdmin, admin } from "./_shared.js";
 
 // Diane's library, admin only. Text is extracted on the admin's device; the server stores passages.
 export async function POST(req: Request) {

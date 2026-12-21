@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { CHARACTER } from "./_character";
-import { MAJORS } from "../src/lib/tarot";
-import { client, MODEL, json, authorized, missingKey, line, textOf, type EntryIn } from "./_shared";
+import { CHARACTER } from "./_character.js";
+import { MAJORS } from "../src/lib/tarot.js";
+import { client, MODEL, json, authorized, missingKey, line, textOf, type EntryIn } from "./_shared.js";
 
 export const PLANTS = ["marigold", "rue", "rosemary", "lavender", "yarrow", "mugwort", "chamomile", "sage", "damiana", "passionflower"] as const;
 

@@ -38,6 +38,9 @@ export default function App() {
   }
 
   useEffect(() => {
+    // Where the browser does view transitions, they replace the per-screen entrance animation for good
+    // (switching it off and on again around each change made the screen play twice and blink).
+    if ("startViewTransition" in document) document.documentElement.classList.add("vt");
     load();
     const onHash = () => {
       const go = () => { setAt(route()); window.scrollTo(0, 0); };
@@ -45,8 +48,7 @@ export default function App() {
       const d = document as Document & { startViewTransition?: (f: () => void) => { finished: Promise<void> } };
       if (!d.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
       document.documentElement.dataset.to = route() === "dream" ? "night" : "paper";
-      document.documentElement.classList.add("vt");
-      d.startViewTransition(() => flushSync(go)).finished.finally(() => document.documentElement.classList.remove("vt"));
+      d.startViewTransition(() => flushSync(go));
     };
     addEventListener("hashchange", onHash);
     // Lock again after a while in the background.

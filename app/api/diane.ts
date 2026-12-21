@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { CHARACTER } from "./_character";
-import { chartContext } from "../src/lib/sky";
-import { client, MODEL, json, authorized, missingKey, line, textOf, searchLibrary, englishTerms, type EntryIn, type Passage } from "./_shared";
+import { CHARACTER } from "./_character.js";
+import { chartContext } from "../src/lib/sky.js";
+import { client, MODEL, json, authorized, missingKey, line, textOf, searchLibrary, englishTerms, type EntryIn, type Passage } from "./_shared.js";
 
 const RULES = `
 ## In the app

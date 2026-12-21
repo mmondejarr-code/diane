@@ -251,10 +251,10 @@ main.dream { animation: dusk .7s ease both; }
 @keyframes dusk { from { opacity: 0; } }
 /* Today <-> Dreams: the mirror is one object that stays; everything else fades through. */
 .capture > .mirror-wrap { view-transition-name: mirror; }
-html.vt main { animation: none; }
+html.vt main, html.vt main.dream { animation: none; }
 /* One after the other, never both at once: the old room goes out, then the new one comes in. */
-::view-transition-old(root) { animation: vt-out .35s ease both; }
-::view-transition-new(root) { animation: vt-in .45s .3s ease both; }
+::view-transition-old(root) { animation: vt-out .25s ease both; }
+::view-transition-new(root) { animation: vt-in .35s .2s ease both; }
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; } }
 ::view-transition-group(mirror) { animation-duration: .75s; }

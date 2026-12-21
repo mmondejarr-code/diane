@@ -1,5 +1,5 @@
-import { keyHeaders } from "./_shared";
-import { json } from "./_shared";
+import { keyHeaders } from "./_shared.js";
+import { json } from "./_shared.js";
 
 // Deletes the signed-in user. Their profile and entries go with them (on delete cascade).
 // Needs SUPABASE_SERVICE_ROLE_KEY, which only the server ever sees.

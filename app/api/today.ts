@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { CHARACTER } from "./_character";
-import { chartContext } from "../src/lib/sky";
-import { client, MODEL, json, authorized, missingKey, line, textOf, searchLibrary, type EntryIn } from "./_shared";
+import { CHARACTER } from "./_character.js";
+import { chartContext } from "../src/lib/sky.js";
+import { client, MODEL, json, authorized, missingKey, line, textOf, searchLibrary, type EntryIn } from "./_shared.js";
 
 // Diane's reading of today's sky for one person: their chart, today's transits and moon, their recent days.
 const RULES = `
