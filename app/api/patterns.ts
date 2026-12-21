@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CHARACTER } from "./_character.js";
 import { MAJORS } from "../src/lib/tarot.js";
-import { client, MODEL, json, authorized, missingKey, line, textOf, type EntryIn } from "./_shared.js";
+import { client, MODEL, json, authorized, missingKey, line, textOf, why, type EntryIn } from "./_shared.js";
 
 export const PLANTS = ["marigold", "rue", "rosemary", "lavender", "yarrow", "mugwort", "chamomile", "sage", "damiana", "passionflower"] as const;
 
@@ -90,6 +90,6 @@ export async function POST(req: Request) {
     return json({ patterns });
   } catch (e: any) {
     console.error(e);
-    return json({ error: e?.status === 401 ? "The Claude API key is missing or wrong." : "Diane couldn't read the patterns just now." }, 502);
+    return json({ error: e?.status === 401 ? "The Claude API key is missing or wrong." : `Diane couldn't read the patterns just now. (${why(e)})` }, 502);
   }
 }

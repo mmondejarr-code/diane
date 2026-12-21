@@ -1,6 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 
-export const client = new Anthropic();
+// Made on first use, not at load: a missing key then gives a clear message instead of a crashed function.
+let made: Anthropic | null = null;
+export const client = { get beta() { return (made ??= new Anthropic()).beta; } };
 export const MODEL = "claude-opus-5-5";
 
 export const json = (body: unknown, status = 200) =>
@@ -113,3 +115,6 @@ export async function englishTerms(text: string): Promise<string[]> {
     return Array.isArray(terms) ? terms.filter((s: unknown) => typeof s === "string").slice(0, 10) : [];
   } catch { return []; }
 }
+
+// A short, safe reason to show when a call fails (status and the API's own message; never a key).
+export const why = (e: any) => [e?.status, e?.error?.error?.message ?? e?.message].filter(Boolean).join(" ").slice(0, 160);

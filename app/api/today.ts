@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CHARACTER } from "./_character.js";
 import { chartContext } from "../src/lib/sky.js";
-import { client, MODEL, json, authorized, missingKey, line, textOf, searchLibrary, type EntryIn } from "./_shared.js";
+import { client, MODEL, json, authorized, missingKey, line, textOf, why, searchLibrary, type EntryIn } from "./_shared.js";
 
 // Diane's reading of today's sky for one person: their chart, today's transits and moon, their recent days.
 const RULES = `
@@ -57,6 +57,6 @@ export async function POST(req: Request) {
     return json({ reading: out.data.reading, sources: out.data.sources.filter((s) => books.has(s) || [...books].some((b) => b.startsWith(s) || s.startsWith(b))) });
   } catch (e: any) {
     console.error(e);
-    return json({ error: "Diane couldn't read the sky just now." }, 502);
+    return json({ error: `Diane couldn't read the sky just now. (${why(e)})` }, 502);
   }
 }

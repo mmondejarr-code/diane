@@ -30,7 +30,10 @@ export default function Today({ profile, entries, onSaved }: { profile: Profile 
   return (
     <main className="page today">
       <div className="lead">
-      <button className="tab" onClick={() => document.getElementById("sky")?.scrollIntoView({ behavior: "smooth" })} aria-label="Read what today's sky means for you"><Moon phase={s.moonPhase} size={18} label={s.phase} />{s.phase} · {Math.round(s.illumination * 100)}% · {s.moonSign}<span className="down" aria-hidden>↓</span></button>
+      <button className="tab" onClick={() => document.getElementById("sky")?.scrollIntoView({ behavior: "smooth" })} aria-label="Read what today's sky means for you">
+        <Moon phase={s.moonPhase} size={22} label={s.phase} />
+        <span>{s.phase} moon in {s.moonSign}<span className="tab-pct">{Math.round(s.illumination * 100)}% lit</span></span>
+      </button>
       <h1>{hello}{profile ? `, ${profile.name.trim().split(/\s+/)[0]}` : ""}.</h1>
       <p className="sub">{todays.length ? "You already wrote today. Something else?" : "What's with you today?"}</p>
       </div>

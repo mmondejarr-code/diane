@@ -146,8 +146,11 @@ textarea { resize: vertical; }
 .dream { min-height: 100dvh; background: var(--night); color: var(--night-ink); text-align: center; padding: calc(20px + var(--safe-t)) 24px calc(100px + var(--safe-b)); }
 /* Same height above the mirror on Today and Dreams, so it doesn't move between them. */
 .lead { min-height: 170px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
-.lead .tab { margin-bottom: 22px !important; cursor: pointer; background: none; color: var(--ink); }
-.tab .down { font-size: 12px; margin-left: 2px; }
+/* The moon line: no box, no arrow; a quiet line you can tap to reach the reading. */
+.lead .tab { margin-bottom: 22px !important; cursor: pointer; background: none; color: #5A4A3C; border: 0 !important; padding: 4px 8px !important;
+  font: italic 18px var(--serif) !important; letter-spacing: 0 !important; text-transform: none !important; gap: 10px !important; }
+.lead .tab::first-letter { text-transform: uppercase; }
+.tab-pct { font: 11px var(--mono); letter-spacing: 1px; color: var(--mute); margin-left: 10px; font-style: normal; }
 .dream h1 { font: italic 500 36px/1.15 var(--serif); }
 .dream .sub { font: italic 20px/1.3 var(--serif); color: #D9CBB4; }
 .dream .mirror-wrap { color: #C4472F; }

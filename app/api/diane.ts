@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CHARACTER } from "./_character.js";
 import { chartContext } from "../src/lib/sky.js";
-import { client, MODEL, json, authorized, missingKey, line, textOf, searchLibrary, englishTerms, type EntryIn, type Passage } from "./_shared.js";
+import { client, MODEL, json, authorized, missingKey, line, textOf, why, searchLibrary, englishTerms, type EntryIn, type Passage } from "./_shared.js";
 
 const RULES = `
 ## In the app
@@ -97,6 +97,6 @@ export async function POST(req: Request) {
     return json({ ...out.data, asks: out.data.asks && !last });
   } catch (e: any) {
     console.error(e);
-    return json({ error: e?.status === 401 ? "The Claude API key is missing or wrong." : "Diane couldn't answer just now." }, 502);
+    return json({ error: e?.status === 401 ? "The Claude API key is missing or wrong." : `Diane couldn't answer just now. (${why(e)})` }, 502);
   }
 }
