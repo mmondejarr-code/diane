@@ -252,8 +252,17 @@ main.dream { animation: dusk .7s ease both; }
 /* Today <-> Dreams: the mirror is one object that stays; everything else fades through. */
 .capture > .mirror-wrap { view-transition-name: mirror; }
 html.vt main { animation: none; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .7s; animation-timing-function: ease; }
-::view-transition-group(mirror) { animation-duration: .7s; }
+/* One after the other, never both at once: the old room goes out, then the new one comes in. */
+::view-transition-old(root) { animation: vt-out .35s ease both; }
+::view-transition-new(root) { animation: vt-in .45s .3s ease both; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; } }
+::view-transition-group(mirror) { animation-duration: .75s; }
+/* The mirror never fades: it is the one solid thing in the room. */
+::view-transition-old(mirror) { animation: none; opacity: 0; }
+::view-transition-new(mirror) { animation: none; }
+/* While the rooms swap, the empty space is already the color of where you're going. */
+html.vt[data-to="night"] { background: var(--night); }
 
 /* Touching the mirror: it gives under the finger, the ember flares awake, the ring starts to turn. */
 .mirror { transition: transform .18s ease, box-shadow .3s ease; -webkit-tap-highlight-color: transparent; }

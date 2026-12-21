@@ -44,6 +44,7 @@ export default function App() {
       // Between Today and Dreams the mirror holds still and the room changes around it.
       const d = document as Document & { startViewTransition?: (f: () => void) => { finished: Promise<void> } };
       if (!d.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
+      document.documentElement.dataset.to = route() === "dream" ? "night" : "paper";
       document.documentElement.classList.add("vt");
       d.startViewTransition(() => flushSync(go)).finished.finally(() => document.documentElement.classList.remove("vt"));
     };
