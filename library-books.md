@@ -52,18 +52,18 @@ Downloaded texts are in `library/` (listed in `library/books.json`). Load them w
 | [x] | Exploring the World of Lucid Dreaming *(suggested)* | Stephen LaBerge |
 | [~] | Alone with the Alone *(suggested; Ibn Arabi's imaginal world)* | Henry Corbin |
 | [x] | The Astrology of Personality *(suggested)*; The Lunation Cycle *(added: moon phases)* | Dane Rudhyar |
-| [ ] | Planets in Transit *(added: transits)* | Robert Hand |
-| [ ] | Finding Our Way Through the Dark *(added: dark moon and eclipses)* | Demetra George |
+| [x] | Planets in Transit *(added: transits)* | Robert Hand |
+| [x] | Finding Our Way Through the Dark *(added: dark moon and eclipses)* | Demetra George |
 | [ ] | The Inner Sky *(added: psychological chart reading)* | Steven Forrest |
 | [ ] | The Luminaries *(added: Sun and Moon, Jungian)* | Liz Greene and Howard Sasportas |
 | [x] | Saturn: A New Look at an Old Devil *(suggested)* | Liz Greene |
-| [ ] | Psychomagic; The Way of Tarot *(suggested)*; Metagenealogy | Alejandro Jodorowsky (*The Way of Tarot* with Marianne Costa) |
+| [~] | Psychomagic; The Way of Tarot *(suggested)*; Metagenealogy | Alejandro Jodorowsky (*The Way of Tarot* with Marianne Costa) |
 | [~] | The Teachings of Don Juan; The Art of Dreaming *(suggested)* | Carlos Castaneda (use the practices, not the claims) |
 | [x] | The Hearing Trumpet *(suggested)* | Leonora Carrington |
 | [x] | Women Who Run with the Wolves *(suggested)* | Clarissa Pinkola Estés |
 | [ ] | María Sabina: Her Life and Chants *(suggested)* | Álvaro Estrada. Honor the tradition, never imitate it |
 
-Uploaded so far (licensed, kept out of git in `library/licensed/`): for Jung only *Memories, Dreams, Reflections*; for von Franz only *Fairy Tales*; for Corbin only the preface and introduction; for Castaneda only *The Art of Dreaming*.
+Uploaded so far (licensed, kept out of git in `library/licensed/`): for Jung only *Memories, Dreams, Reflections*; for von Franz only *Fairy Tales*; for Corbin only the preface and introduction; for Castaneda only *The Art of Dreaming*; for Jodorowsky only *The Way of Tarot*.
 
 ## Not books, but in the spec
 - **Tarot de Marseille card images:** Nicolas Conver (1760) or Jean Dodal (around 1701), both public domain. The Jodorowsky-Camoin restoration (1997) is copyrighted and not used.
