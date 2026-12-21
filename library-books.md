@@ -19,7 +19,7 @@ Downloaded texts are in `library/` (listed in `library/books.json`). Load them w
 | [x] | The Varieties of Religious Experience | William James | 1902 original. **In:** Gutenberg #621 |
 | [x] | Essays | Michel de Montaigne | Florio (1603) or Cotton (1685) translation. **In:** Cotton, Hazlitt edition, Gutenberg #3600 |
 | [~] | The Interior Castle (*El castillo interior*) | Teresa of Ávila | Spanish original; Stanbrook English translation (1921). **Not on Gutenberg.** Stand-in: her *Life*, Lewis 1870, Gutenberg #8120 |
-| [ ] | Dark Night of the Soul (*Noche oscura*) | St. John of the Cross | Spanish original; David Lewis English translation (1864). **Missing:** not on Gutenberg |
+| [~] | Dark Night of the Soul (*Noche oscura*) | St. John of the Cross | Spanish original; David Lewis English translation (1864). **Partial:** your upload is the preview pages of a 2013 edition of the Zimmerman translation (1916); a full copy is still needed |
 | [ ] | Scivias and Physica | Hildegard von Bingen | Latin originals. Most English translations are modern: License. **Missing** |
 | [~] | The Masnavi | Rumi | Whinfield (1898) or Nicholson translation. Coleman Barks versions: License. **In instead:** Redhouse 1881 (Book I), Gutenberg #61724 |
 | [x] | The Secret Doctrine (1888), Isis Unveiled (1877) | Helena Blavatsky | Originals. Leave out the racial theories, as the spec says. **In:** Secret Doctrine in 4 volumes (#54824, #54488, #56880, #61626), Isis Unveiled in 2 (#68705, #75871) |
@@ -41,27 +41,29 @@ Downloaded texts are in `library/` (listed in `library/books.json`). Load them w
 
 | In | Book | Author |
 |---|---|---|
-| [ ] | Memories, Dreams, Reflections; Man and His Symbols; Synchronicity; Psychology and Alchemy *(suggested)* | Carl Jung |
-| [ ] | In Search of the Miraculous *(suggested; Gurdjieff's method as recorded by Ouspensky)* | P. D. Ouspensky |
-| [ ] | No Bad Parts *(suggested)* | Richard Schwartz (Internal Family Systems) |
+| [~] | Memories, Dreams, Reflections; Man and His Symbols; Synchronicity; Psychology and Alchemy *(suggested)* | Carl Jung |
+| [x] | In Search of the Miraculous *(suggested; Gurdjieff's method as recorded by Ouspensky)* | P. D. Ouspensky |
+| [x] | No Bad Parts *(suggested)* | Richard Schwartz (Internal Family Systems) |
 | [ ] | When Things Fall Apart *(suggested)* | Pema Chödrön |
-| [ ] | The Dream and the Underworld *(suggested)* | James Hillman |
-| [ ] | The Interpretation of Fairy Tales; Number and Time *(suggested)* | Marie-Louise von Franz |
+| [x] | The Dream and the Underworld *(suggested)* | James Hillman |
+| [~] | The Interpretation of Fairy Tales; Number and Time *(suggested)* | Marie-Louise von Franz |
 | [ ] | Gestalt Therapy Verbatim *(suggested)* | Fritz Perls |
-| [ ] | The Tibetan Yogas of Dream and Sleep *(suggested)* | Tenzin Wangyal Rinpoche |
-| [ ] | Exploring the World of Lucid Dreaming *(suggested)* | Stephen LaBerge |
-| [ ] | Alone with the Alone *(suggested; Ibn Arabi's imaginal world)* | Henry Corbin |
-| [ ] | The Astrology of Personality *(suggested)*; The Lunation Cycle *(added: moon phases)* | Dane Rudhyar |
+| [x] | The Tibetan Yogas of Dream and Sleep *(suggested)* | Tenzin Wangyal Rinpoche |
+| [x] | Exploring the World of Lucid Dreaming *(suggested)* | Stephen LaBerge |
+| [~] | Alone with the Alone *(suggested; Ibn Arabi's imaginal world)* | Henry Corbin |
+| [x] | The Astrology of Personality *(suggested)*; The Lunation Cycle *(added: moon phases)* | Dane Rudhyar |
 | [ ] | Planets in Transit *(added: transits)* | Robert Hand |
 | [ ] | Finding Our Way Through the Dark *(added: dark moon and eclipses)* | Demetra George |
 | [ ] | The Inner Sky *(added: psychological chart reading)* | Steven Forrest |
 | [ ] | The Luminaries *(added: Sun and Moon, Jungian)* | Liz Greene and Howard Sasportas |
-| [ ] | Saturn: A New Look at an Old Devil *(suggested)* | Liz Greene |
+| [x] | Saturn: A New Look at an Old Devil *(suggested)* | Liz Greene |
 | [ ] | Psychomagic; The Way of Tarot *(suggested)*; Metagenealogy | Alejandro Jodorowsky (*The Way of Tarot* with Marianne Costa) |
-| [ ] | The Teachings of Don Juan; The Art of Dreaming *(suggested)* | Carlos Castaneda (use the practices, not the claims) |
-| [ ] | The Hearing Trumpet *(suggested)* | Leonora Carrington |
-| [ ] | Women Who Run with the Wolves *(suggested)* | Clarissa Pinkola Estés |
+| [~] | The Teachings of Don Juan; The Art of Dreaming *(suggested)* | Carlos Castaneda (use the practices, not the claims) |
+| [x] | The Hearing Trumpet *(suggested)* | Leonora Carrington |
+| [x] | Women Who Run with the Wolves *(suggested)* | Clarissa Pinkola Estés |
 | [ ] | María Sabina: Her Life and Chants *(suggested)* | Álvaro Estrada. Honor the tradition, never imitate it |
+
+Uploaded so far (licensed, kept out of git in `library/licensed/`): for Jung only *Memories, Dreams, Reflections*; for von Franz only *Fairy Tales*; for Corbin only the preface and introduction; for Castaneda only *The Art of Dreaming*.
 
 ## Not books, but in the spec
 - **Tarot de Marseille card images:** Nicolas Conver (1760) or Jean Dodal (around 1701), both public domain. The Jodorowsky-Camoin restoration (1997) is copyrighted and not used.

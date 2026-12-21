@@ -1,7 +1,8 @@
 // Loads the books in ../library into Diane's library on Supabase.
 // Run once Diane is online:  SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npx tsx scripts/import-library.ts
-// Each book is a .txt file listed in ../library/books.json. Books already on the shelf (same title) are skipped.
-import { readFileSync } from "node:fs";
+// Each book is a .txt file listed in ../library/books.json (public domain, in git)
+// or ../library/licensed/books.json (your licensed books, kept out of git). Books already on the shelf (same title) are skipped.
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { split } from "../src/lib/split";
 
@@ -10,7 +11,8 @@ if (!url || !key) { console.error("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KE
 const dir = join(import.meta.dirname, "..", "..", "library");
 
 interface Book { file: string; title: string; author?: string; edition?: string; origin?: string; license: "public_domain" | "licensed" | "own_notes"; license_holder?: string; terms?: string }
-const books: Book[] = JSON.parse(readFileSync(join(dir, "books.json"), "utf8"));
+const lists = [join(dir, "books.json"), join(dir, "licensed", "books.json")].filter((p) => existsSync(p));
+const books: Book[] = lists.flatMap((p) => JSON.parse(readFileSync(p, "utf8")));
 
 async function db(path: string, init: RequestInit = {}) {
   const r = await fetch(`${url}/rest/v1/${path}`, { ...init, headers: { apikey: key!, authorization: `Bearer ${key}`, "content-type": "application/json", prefer: "return=representation", ...(init.headers ?? {}) } });
@@ -25,7 +27,7 @@ for (const b of books) {
   const { file, ...meta } = b;
   const [source] = await db("library_sources", { method: "POST", body: JSON.stringify(meta) });
   for (let i = 0; i < passages.length; i += 200)
-    await db("library_passages", { method: "POST", body: JSON.stringify(passages.slice(i, i + 200).map((p) => ({ ...p, source_id: source.id }))), headers: { prefer: "return=minimal" } });
+    await db("library_passages", { method: "POST", body: JSON.stringify(passages.slice(i, i + 200).map((p: object) => ({ ...p, source_id: source.id }))), headers: { prefer: "return=minimal" } });
   await db(`library_sources?id=eq.${source.id}`, { method: "PATCH", body: JSON.stringify({ passages: passages.length }), headers: { prefer: "return=minimal" } });
   console.log(`added ${b.title}: ${passages.length} passages`);
 }

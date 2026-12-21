@@ -5,3 +5,6 @@ app/dist
 .env.local
 .vercel
 .DS_Store
+
+# Copyrighted books (covered by your license): kept out of git, loaded straight into Supabase
+library/licensed/
