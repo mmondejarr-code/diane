@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { demo, sendPasswordReset, signInWithEmail, signInWithGoogle } from "../lib/db";
 
+// Google sign-in shows only once it is turned on in Supabase (Authentication → Providers → Google) and VITE_GOOGLE_LOGIN=on in Vercel.
+const GOOGLE = import.meta.env.VITE_GOOGLE_LOGIN === "on";
+
 export default function Welcome({ onIn }: { onIn: () => void }) {
   const [email, setEmail] = useState(false);
   const [create, setCreate] = useState(true);
@@ -30,8 +33,8 @@ export default function Welcome({ onIn }: { onIn: () => void }) {
       <div className="welcome-actions">
         {!email ? (
           <>
-            <button className="btn light" onClick={signInWithGoogle}>Continue with Google</button>
-            <button className="btn ghost" onClick={() => setEmail(true)}>Use email and password</button>
+            {GOOGLE && <button className="btn light" onClick={signInWithGoogle}>Continue with Google</button>}
+            <button className={"btn " + (GOOGLE ? "ghost" : "light")} onClick={() => setEmail(true)}>{GOOGLE ? "Use email and password" : "Sign in or create an account"}</button>
           </>
         ) : (
           <form onSubmit={submit} className="email-form">
