@@ -30,7 +30,9 @@ create index if not exists entries_user_time on entries (user_id, created_at des
 alter table profiles enable row level security;
 alter table entries enable row level security;
 
+drop policy if exists "own profile" on profiles;
 create policy "own profile" on profiles for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "own entries" on entries;
 create policy "own entries" on entries for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- If you ran an earlier version of this file, this adds what's new:
