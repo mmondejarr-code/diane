@@ -61,3 +61,19 @@ export async function redate(entry: Entry, when: Date, profile: Profile | null):
 export async function readPatterns(entries: Entry[]) {
   return post("/api/patterns", { entries, tz });
 }
+
+// Today's reading of the sky against this person's chart, plus a Marseille card. One per day, kept on this device.
+export interface Reading { reading: string; card: number; card_line: string; sources: string[]; lang: string }
+export async function todaysReading(profile: Profile, entries: Entry[]): Promise<Reading> {
+  const day = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, local
+  const key = `diane:reading:${profile.chart.utc}:${day}`;
+  const kept = localStorage.getItem(key);
+  if (kept) return JSON.parse(kept);
+  const lang = (entries.find((e) => e.signals?.language)?.signals?.language ?? navigator.language).slice(0, 2);
+  const sky = skyAt(new Date(), profile.chart);
+  const r = (await post("/api/today", { profile, sky, recent: entries.slice(0, 12), tz, lang })) as Omit<Reading, "lang">;
+  for (const k of Object.keys(localStorage)) if (k.startsWith("diane:reading:")) localStorage.removeItem(k); // keep only today's
+  const out = { ...r, lang };
+  localStorage.setItem(key, JSON.stringify(out));
+  return out;
+}

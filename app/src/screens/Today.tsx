@@ -1,7 +1,10 @@
 import Capture from "../components/Capture";
 import Moon from "../components/Moon";
 import type { Entry, Profile } from "../lib/db";
+import { useEffect, useState } from "react";
 import { daysUntil, skyAt } from "../lib/sky";
+import { todaysReading, type Reading } from "../lib/compose";
+import { MAJORS, cardName } from "../lib/tarot";
 
 function skyLine(): string {
   const s = skyAt();
@@ -16,6 +19,13 @@ export default function Today({ profile, entries, onSaved }: { profile: Profile 
   const s = skyAt(now, profile?.chart);
   const h = now.getHours();
   const hello = h < 5 ? "Still up" : h < 12 ? "Good morning" : h < 19 ? "Good afternoon" : "Good evening";
+  const [reading, setReading] = useState<Reading | null | "loading">("loading");
+  useEffect(() => {
+    if (!profile?.chart) return setReading(null);
+    let live = true;
+    todaysReading(profile, entries).then((r) => live && setReading(r)).catch(() => live && setReading(null));
+    return () => { live = false; };
+  }, [profile?.chart?.utc]); // eslint-disable-line react-hooks/exhaustive-deps
   const todays = entries.filter((e) => new Date(e.created_at).toDateString() === now.toDateString());
   return (
     <main className="page today">
@@ -25,6 +35,23 @@ export default function Today({ profile, entries, onSaved }: { profile: Profile 
       <Capture kind="day" profile={profile} onSaved={onSaved} />
       <p className="sky">{skyLine()}{s.eclipse ? ` ${s.eclipse}.` : ""}</p>
       {s.transits?.[0] && <p className="sky">Today {s.transits[0].planet} is {s.transits[0].aspect === "opposite" ? "opposite" : s.transits[0].aspect} your {s.transits[0].natal}.</p>}
+      {reading === "loading" && profile?.chart && <p className="reading-wait">Diane is reading your sky…</p>}
+      {reading && reading !== "loading" && (
+        <section className="reading" aria-label="Today's reading">
+          <p className="reading-text">{reading.reading}</p>
+          <div className="card-of-day">
+            <div className="tarot" aria-hidden>
+              <span className="tarot-n">{MAJORS[reading.card]?.roman}</span>
+              <span className="tarot-name">{MAJORS[reading.card]?.fr || "\u00a0"}</span>
+            </div>
+            <div>
+              <p className="tarot-title">{cardName(reading.card, reading.lang)}</p>
+              <p className="tarot-line">{reading.card_line}</p>
+            </div>
+          </div>
+          {reading.sources.length > 0 && <p className="reading-src">From {reading.sources.map((s) => `“${s}”`).join(", ")}</p>}
+        </section>
+      )}
       {h < 11 && <a className="dreamlink" href="#dream">Did you dream? Tell me before it fades ›</a>}
     </main>
   );
