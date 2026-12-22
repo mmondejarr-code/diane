@@ -8,8 +8,10 @@ export const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 export async function post(path: string, body: unknown) {
   const token = await accessToken();
   const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error ?? `Diane is resting (${r.status}).`);
+  const raw = await r.text();
+  let j: any = {}; try { j = JSON.parse(raw); } catch { /* Vercel's own error page, not ours */ }
+  // When the platform itself fails, it names the reason in capitals (e.g. FUNCTION_INVOCATION_TIMEOUT): show that.
+  if (!r.ok) throw new Error(j.error ?? `Diane is resting (${r.status} ${raw.match(/[A-Z]+(?:_[A-Z]+){2,}/)?.[0] ?? ""}).`.replace(" ).", ")."));
   return j;
 }
 

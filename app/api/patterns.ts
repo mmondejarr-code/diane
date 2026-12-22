@@ -57,6 +57,9 @@ For each pattern:
 The cards: ${MAJORS.map((c) => `${c.n} ${c.fr || "(XIII, no name)"}`).join(", ")}.
 Include a sky pattern (moon phase, retrograde) only if the entries support it; if the user seems to believe in one the data does not support, you may report that as a pattern that made no difference.`;
 
+// Claude can take more than the default 10 seconds to think.
+export const config = { maxDuration: 60 };
+
 // Any error, anywhere in the handler, comes back as a readable message instead of a bare 500.
 export const POST = (req: Request) => handle(req).catch((e) => { console.error(e); return json({ error: `Diane hit a server error (${why(e)})` }, 500); });
 
