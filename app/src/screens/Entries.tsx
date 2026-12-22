@@ -10,6 +10,9 @@ type Show = "all" | "day" | "dream" | "asked";
 export default function Entries({ entries }: { entries: Entry[] }) {
   const [q, setQ] = useState("");
   const [show, setShow] = useState<Show>("all");
+  const [opened, setOpened] = useState<Set<string>>(new Set());
+  const [all, setAll] = useState<Set<string>>(new Set());
+  const flip = (set: Set<string>, k: string) => { const n = new Set(set); if (n.has(k)) n.delete(k); else n.add(k); return n; };
 
   const shown = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -50,6 +53,7 @@ export default function Entries({ entries }: { entries: Entry[] }) {
 
   return (
     <main className="page entries">
+      <p className="lab">{t(`${entries.length} entries`, `${entries.length} entradas`)}</p>
       <h1>{t("Entries", "Entradas")}</h1>
       {entries.length === 0 ? (
         <div className="empty">
@@ -65,35 +69,42 @@ export default function Entries({ entries }: { entries: Entry[] }) {
             </div>
           </div>
           {chapters.length === 0 && <p className="sub">{t("Nothing matches.", "No hay nada con eso.")}</p>}
-          {chapters.map((ch) => (
-            <section key={ch.key} className="chapter">
-              <header className="chapter-head">
-                <h2>{ch.now ? t("This moon", "Esta luna") : ch.title}</h2>
-                <span>{ch.now ? `${ch.title} · ${ch.range}` : ch.range} · {((n) => n === 1 ? t("1 entry", "1 entrada") : t(`${n} entries`, `${n} entradas`))(ch.days.reduce((n, d) => n + d[1].length, 0))}</span>
-              </header>
-              {ch.days.map(([day, list]) => (
-                <div key={day} className="day">
-                  <h3>{day}</h3>
-                  {list.map((e) => (
-                    <a key={e.id} href={"#entry/" + e.id} className={"entry " + e.kind}>
-                      <div className="meta">
-                        <Moon phase={e.sky.moonPhase} size={22} label={phase(e.sky.phase)} />
-                        <span>{new Date(e.created_at).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}{e.kind === "dream" ? t(" · dream", " · sueño") : ""} · {phase(e.sky.phase)} {t("in", "en")} {sign(e.sky.moonSign)}{e.weather ? ` · ${e.weather.tempC}°` : ""}{e.place?.name ? ` · ${e.place.name}` : ""}</span>
-                      </div>
-                      <p className="text">{e.text}</p>
-                      {e.reply && <p className="reply">{e.reply}</p>}
-                      {e.asking && <p className="asked">{t("Diane asked you something ›", "Diane te preguntó algo ›")}</p>}
-                    </a>
-                  ))}
-                </div>
-              ))}
-            </section>
-          ))}
+          {chapters.map((ch, ci) => {
+            // This moon is open; older moons fold to one line, unless you're searching or you open them.
+            const isOpen = ch.now || (ci === 0 && !chapters.some((c) => c.now)) || q.trim() !== "" || opened.has(ch.key);
+            const n = ch.days.reduce((k, d) => k + d[1].length, 0);
+            let left = all.has(ch.key) ? Infinity : 8;
+            return (
+              <section key={ch.key} className={"chapter" + (isOpen ? "" : " closed")}>
+                <button className="chapter-head" onClick={() => setOpened(flip(opened, ch.key))} aria-expanded={isOpen}>
+                  <h2>{ch.now ? t("This moon", "Esta luna") : ch.title}<span className="arrow" aria-hidden>›</span></h2>
+                  <span>{ch.now ? `${ch.title} · ` : ""}{ch.range} · {n === 1 ? t("1 entry", "1 entrada") : t(`${n} entries`, `${n} entradas`)}</span>
+                </button>
+                {isOpen && ch.days.map(([day, list]) => {
+                  if (left <= 0) return null;
+                  const shownHere = list.slice(0, left); left -= shownHere.length;
+                  return (
+                    <div key={day} className="day">
+                      <h3>{day}</h3>
+                      {shownHere.map((e) => (
+                        <a key={e.id} href={"#entry/" + e.id} className={"entry " + e.kind}>
+                          <div className="meta">
+                            <Moon phase={e.sky.moonPhase} size={16} label={phase(e.sky.phase)} />
+                            <span>{new Date(e.created_at).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}{e.kind === "dream" ? t(" · dream", " · sueño") : ""} · {t("moon in", "luna en")} {sign(e.sky.moonSign)}{e.place?.name ? ` · ${e.place.name}` : ""}</span>
+                          </div>
+                          <p className="text">{e.text}</p>
+                          {e.asking && <p className="asked">{t("Diane asked you something ›", "Diane te preguntó algo ›")}</p>}
+                        </a>
+                      ))}
+                    </div>
+                  );
+                })}
+                {isOpen && n > 8 && !all.has(ch.key) && <button className="link more" onClick={() => setAll(flip(all, ch.key))}>{t(`Show all ${n}`, `Ver las ${n}`)}</button>}
+              </section>
+            );
+          })}
         </>
       )}
-      <footer className="foot">
-        <a className="link" href="#you">{t("Settings", "Ajustes")}</a>
-      </footer>
     </main>
   );
 }

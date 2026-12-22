@@ -1,6 +1,6 @@
-import { flushSync } from "react-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Nav from "./components/Nav";
+import Sky from "./components/Sky";
 import Welcome from "./screens/Welcome";
 import Onboarding from "./screens/Onboarding";
 import Today from "./screens/Today";
@@ -17,6 +17,13 @@ import { currentUser, getProfile, listEntries, supabase, type Entry, type Profil
 import { t } from "./lib/i18n";
 
 const route = () => location.hash.slice(1) || "today";
+// Where the paper sheet sits over the sky: low on Today and Dreams (the mirror on its edge), up for reading, auth for the door.
+const sheetFor = (at: string) => (at === "today" || at === "dream" ? "low" : "up");
+function place(sheet: string, night: boolean) {
+  const h = document.documentElement;
+  h.dataset.sheet = sheet;
+  h.toggleAttribute("data-night", night);
+}
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -39,18 +46,9 @@ export default function App() {
   }
 
   useEffect(() => {
-    // Where the browser does view transitions, they replace the per-screen entrance animation for good
-    // (switching it off and on again around each change made the screen play twice and blink).
-    if ("startViewTransition" in document) document.documentElement.classList.add("vt");
     load();
-    const onHash = () => {
-      const go = () => { setAt(route()); window.scrollTo(0, 0); };
-      // Between Today and Dreams the mirror holds still and the room changes around it.
-      const d = document as Document & { startViewTransition?: (f: () => void) => { finished: Promise<void> } };
-      if (!d.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
-      document.documentElement.dataset.to = route() === "dream" ? "night" : "paper";
-      d.startViewTransition(() => flushSync(go));
-    };
+    // The sky holds still; the sheet slides to its new height (a CSS transition on the one sheet that stays mounted).
+    const onHash = () => { setAt(route()); window.scrollTo(0, 0); document.documentElement.removeAttribute("data-lift"); };
     addEventListener("hashchange", onHash);
     // Lock again after a while in the background.
     let away = 0;
@@ -64,18 +62,32 @@ export default function App() {
     return () => { removeEventListener("hashchange", onHash); document.removeEventListener("visibilitychange", onVis); sub?.data.subscription.unsubscribe(); };
   }, []);
 
-  if (!ready) return <main className="dream" />;
-  if (recovering) return <NewPassword onDone={() => setRecovering(false)} />;
-  if (!user) return <Welcome onIn={load} />;
-  if (locked && lockSettings()) return <Lock onOpen={() => setLocked(false)} />;
-  if (!profile || editing) return <Onboarding initial={profile} onDone={(p) => { setProfile(p); setEditing(false); location.hash = "today"; }} />;
+  // One sky, one sheet: screens change inside the sheet, and the sheet moves.
+  const shell = (sheet: string, body: ReactNode, extra?: ReactNode) => {
+    place(sheet, sheet === "low" && at === "dream");
+    return (
+      <>
+        <Sky initial={sheet} />
+        {extra}
+        <div className="sheet">{body}</div>
+      </>
+    );
+  };
+  const word = <p className="wordmark" aria-hidden>Diane<span>{t("a journal that listens", "un diario que escucha")}</span></p>;
+
+  if (!ready) return shell("auth", null);
+  if (recovering) return shell("auth", <NewPassword onDone={() => setRecovering(false)} />, word);
+  if (!user) return shell("auth", <Welcome onIn={load} />, word);
+  if (locked && lockSettings()) return shell("up", <Lock onOpen={() => setLocked(false)} />);
+  if (!profile || editing) return shell("up", <Onboarding initial={profile} onDone={(p) => { setProfile(p); setEditing(false); location.hash = "today"; }} />);
 
   const byDate = (xs: Entry[]) => xs.sort((a, b) => b.created_at.localeCompare(a.created_at));
   const saved = (e: Entry) => setEntries((xs) => byDate([e, ...xs.filter((x) => x.id !== e.id)]));
   const removed = (id: string) => { setEntries((xs) => xs.filter((x) => x.id !== id)); location.hash = "entries"; };
   const open = at.startsWith("entry/") ? entries.find((e) => e.id === at.slice(6)) : undefined;
   const tab = at.startsWith("entry/") || at === "you" || at === "library" ? "entries" : at;
-  return (
+  const me = <a className={"me" + (at === "you" || at === "library" ? " on" : "")} href={at === "you" ? "#today" : "#you"} aria-label={t("Settings", "Ajustes")}>{profile.name.trim()[0]?.toUpperCase() ?? "·"}</a>;
+  return shell(sheetFor(at), (
     <>
       {at === "today" && <Today profile={profile} entries={entries} onSaved={saved} />}
       {at === "dream" && <Dream profile={profile} onSaved={saved} />}
@@ -85,7 +97,6 @@ export default function App() {
       {at === "you" && <You profile={profile} onEditBirth={() => setEditing(true)} />}
       {at === "patterns" && <Patterns entries={entries} />}
       {at === "library" && <Library />}
-      <Nav at={tab} dark={at === "dream"} />
     </>
-  );
+  ), <>{me}<Nav at={tab} dark={at === "dream"} /></>);
 }

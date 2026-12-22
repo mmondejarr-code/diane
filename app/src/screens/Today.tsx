@@ -61,30 +61,35 @@ export default function Today({ profile, entries, onSaved }: { profile: Profile 
     todaysReading(profile, entries).then((r) => live && setReading(r)).catch((e) => { if (live) { setReading(null); setReadErr(e?.message ?? t("unknown error", "error desconocido")); } });
     return () => { live = false; };
   }, [profile?.chart?.utc]); // eslint-disable-line react-hooks/exhaustive-deps
+  // "Tell me more" lifts the sheet over the sky; the moon shrinks into the corner to make room.
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-lift", more);
+    if (more) window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [more]);
+  useEffect(() => () => document.documentElement.removeAttribute("data-lift"), []);
   const todays = entries.filter((e) => new Date(e.created_at).toDateString() === now.toDateString());
   return (
     <main className="page today">
-      <div className="lead">
-      <button className="tab" onClick={() => document.getElementById("sky")?.scrollIntoView({ behavior: "smooth" })} aria-label={t("Read what today's sky means for you", "Lee lo que el cielo de hoy significa para ti")}>
-        <span className="tab-main"><Moon phase={s.moonPhase} size={26} label={phase(s.phase)} />{moonCountdown(s.nextFull, s.nextNew, now)}</span>
-        <span className="tab-sub">{t(`in ${s.moonSign}, ${SIGN_SENSE[s.moonSign] ?? "its own sign"}`, `en ${sign(s.moonSign)}, ${SIGN_SENSE_ES[s.moonSign] ?? "su propio signo"}`)}</span>
-      </button>
-      <h1>{hello}{profile ? `, ${profile.name.trim().split(/\s+/)[0]}` : ""}{ui === "es" && h < 5 ? "?" : "."}</h1>
-      <p className="sub">{todays.length ? t("You already wrote today. Something else?", "Ya escribiste hoy. ¿Algo más?") : t("What's with you today?", "¿Qué traes hoy?")}</p>
-      </div>
-      <Capture kind="day" profile={profile} onSaved={onSaved} />
+      <Capture kind="day" profile={profile} onSaved={onSaved} head={<>
+        <p className="lab">{moonCountdown(s.nextFull, s.nextNew, now)}</p>
+        <h1>{hello}{profile ? `, ${profile.name.trim().split(/\s+/)[0]}` : ""}{ui === "es" && h < 5 ? "?" : "."}</h1>
+        <p className="sub">{todays.length ? t("You already wrote today. Something else?", "Ya escribiste hoy. ¿Algo más?") : t("Tap the mirror. I've got all night.", "Toca el espejo. Tengo toda la noche.")}</p>
+      </>} />
       {/* What the sky means for this person comes first; the raw positions sit under it as fine print. */}
-      <section className="reading" id="sky" aria-label={t("Your sky today", "Tu cielo hoy")}>
+      <section className={"reading" + (more ? " open" : "")} id="sky" aria-label={t("Your sky today", "Tu cielo hoy")}>
         <h2 className="reading-label">{t("Your sky today", "Tu cielo hoy")}</h2>
-        {reading === "loading" && profile?.chart && <p className="reading-wait">{t("Diane is reading your sky…", "Diane está leyendo tu cielo…")}</p>}
+        {reading === "loading" && profile?.chart && <p className="reading-wait">{t("Diane is reading your sky. Slowly, for effect.", "Diane está leyendo tu cielo. Despacio, para darle drama.")}</p>}
         {readErr && <p className="reading-wait quiet">{t("Your sky reading didn't come through:", "Tu lectura del cielo no llegó:")} {readErr}</p>}
         {reading && reading !== "loading" && <p className="reading-text">{reading.line}</p>}
-        {reading && reading !== "loading" && (more
-          ? <p className="reading-more">{reading.more}</p>
-          : <button className="link reading-open" onClick={() => setMore(true)}>{t("Tell me more ›", "Cuéntame más ›")}</button>)}
-        <p className="sky">{skyLine()}{s.eclipse ? ` ${eclipseText(s.eclipse)}.` : ""}</p>
-        {s.transits?.[0] && <p className="sky">{t(`${s.transits[0].planet} ${s.transits[0].aspect} your natal ${s.transits[0].natal}.`, `${planet(s.transits[0].planet)} ${aspect(s.transits[0].aspect)} tu ${planet(s.transits[0].natal)} natal.`)}</p>}
-        {reading && reading !== "loading" && reading.sources.length > 0 && <p className="reading-src">{t("From", "De")} {reading.sources.map((s) => `“${s}”`).join(", ")}</p>}
+        {reading && reading !== "loading" && more && <>
+          <p className="reading-more">{reading.more}</p>
+          <div className="why">
+            <p className="sky">{skyLine()}{s.eclipse ? ` ${eclipseText(s.eclipse)}.` : ""}</p>
+            {s.transits?.[0] && <p className="sky">{t(`${s.transits[0].planet} ${s.transits[0].aspect} your natal ${s.transits[0].natal}.`, `${planet(s.transits[0].planet)} ${aspect(s.transits[0].aspect)} tu ${planet(s.transits[0].natal)} natal.`)}</p>}
+            {reading.sources.length > 0 && <p className="reading-src">{t("From", "De")} {reading.sources.map((s) => `“${s}”`).join(", ")}</p>}
+          </div>
+        </>}
+        {reading && reading !== "loading" && <button className="link reading-open" onClick={() => setMore(!more)}>{more ? t("Back to today", "Volver a hoy") : t("Tell me more ›", "Cuéntame más ›")}</button>}
       </section>
       {h < 11 && <a className="dreamlink" href="#dream">{t("Did you dream? Tell me before it fades ›", "¿Soñaste? Cuéntame antes de que se borre ›")}</a>}
     </main>

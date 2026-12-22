@@ -20,7 +20,7 @@ export default function Lock({ onOpen }: { onOpen: () => void }) {
   }
 
   return (
-    <main className="dream lock">
+    <main className="page lock">
       <h1>Diane</h1>
       <p className="sub">{wrong ? t("Not quite. Again.", "Casi. Otra vez.") : t("It's you? Show me.", "¿Eres tú? Demuéstramelo.")}</p>
       <div className="dots" aria-label={t(`${pin.length} digits entered`, `${pin.length} dígitos escritos`)}>{[0, 1, 2, 3, 4, 5].map((i) => <span key={i} className={i < pin.length ? "on" : ""} />)}</div>

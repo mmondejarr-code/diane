@@ -7,8 +7,7 @@ import { t } from "../lib/i18n";
 const GOOGLE = import.meta.env.VITE_GOOGLE_LOGIN === "on";
 
 export default function Welcome({ onIn }: { onIn: () => void }) {
-  const [email, setEmail] = useState(false);
-  const [create, setCreate] = useState(true);
+  const [create, setCreate] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
@@ -27,38 +26,24 @@ export default function Welcome({ onIn }: { onIn: () => void }) {
   }
 
   return (
-    <main className={"welcome" + (email ? " open" : "")}>
-      <div className="welcome-title">
-        <Mirror listening={false} onClick={() => setEmail(true)} />
-        <h1>Diane</h1>
-        <p>{t("A journal that listens, and reads your days against the sky.", "Un diario que escucha y lee tus días contra el cielo.")}</p>
-      </div>
-      <div className="welcome-actions">
-        {!email ? (
-          <div className="welcome-step" key="door">
-            <button className="btn pill" onClick={() => setEmail(true)}>{t("Come in", "Pasa")}</button>
-            {GOOGLE && <button className="btn pill ghost" onClick={signInWithGoogle}>{t("Continue with Google", "Continuar con Google")}</button>}
-          </div>
-        ) : (
-          <form onSubmit={submit} className="email-form welcome-step" key={create ? "new" : "back"}>
-            <p className="welcome-say">{create ? t("First time? Tell me where to find you.", "¿Primera vez? Dime dónde encontrarte.") : t("Welcome back. Remind me who you are.", "Qué bueno que volviste. Recuérdame quién eres.")}</p>
-            <label className="field"><span>{t("Your email", "Tu correo")}</span>
-              <input name="email" type="email" required autoComplete="email" autoFocus />
-            </label>
-            <label className="field"><span>{create ? t("A password, eight letters or more", "Una contraseña, de ocho letras o más") : t("Your password", "Tu contraseña")}</span>
-              <input name="password" type="password" required minLength={8} autoComplete={create ? "new-password" : "current-password"} />
-            </label>
-            {err && <p className="err">{err}</p>}
-            {note && <p className="fine">{note}</p>}
-            <button className="btn pill">{create ? t("Begin", "Empezar") : t("Open my journal", "Abrir mi diario")}</button>
-            <div className="welcome-links">
-              <button type="button" className="link" onClick={() => { setErr(null); setCreate(!create); }}>{create ? t("I've been here before", "Ya he estado aquí") : t("I'm new here", "Es mi primera vez")}</button>
-              {!create && <button type="button" className="link" onClick={(e) => reset(e.currentTarget.form)}>{t("Forgot it?", "¿La olvidaste?")}</button>}
-            </div>
-          </form>
-        )}
-        {demo && <p className="fine">{t("Demo mode: everything stays on this device.", "Modo de prueba: todo se queda en este dispositivo.")}</p>}
-      </div>
+    <main className="page welcome">
+      <Mirror listening={false} onClick={() => document.querySelector<HTMLInputElement>(".welcome input")?.focus()} />
+      <form onSubmit={submit} className="email-form" key={create ? "new" : "back"}>
+        <p className="welcome-say">{create ? t("New here? Tell me where to find you.", "¿Nueva por aquí? Dime dónde encontrarte.") : t("Welcome back. Remind me who you are.", "Qué bueno que volviste. Recuérdame quién eres.")}</p>
+        <input className="field" name="email" type="email" required autoComplete="email" placeholder={t("Email", "Correo")} aria-label={t("Email", "Correo")} />
+        <input className="field" name="password" type="password" required minLength={8} autoComplete={create ? "new-password" : "current-password"}
+          placeholder={create ? t("Password, eight or more", "Contraseña, ocho o más") : t("Password", "Contraseña")} aria-label={t("Password", "Contraseña")} />
+        {err && <p className="err">{err}</p>}
+        {note && <p className="fine">{note}</p>}
+        <button className="btn wide">{create ? t("Begin", "Empezar") : t("Open my journal", "Abrir mi diario")}</button>
+        {GOOGLE && <button type="button" className="btn wide ghost" onClick={signInWithGoogle}>{t("Continue with Google", "Continuar con Google")}</button>}
+        <p className="small">
+          {create ? t("Been here before? ", "¿Ya has estado aquí? ") : t("New here? ", "¿Primera vez? ")}
+          <button type="button" className="inline" onClick={() => { setErr(null); setCreate(!create); }}>{create ? t("Sign in", "Entra") : t("Start here", "Empieza aquí")}</button>
+          {!create && <> · <button type="button" className="inline" onClick={(e) => reset(e.currentTarget.form)}>{t("Forgot it?", "¿La olvidaste?")}</button></>}
+        </p>
+      </form>
+      {demo && <p className="fine">{t("Demo mode: everything stays on this device.", "Modo de prueba: todo se queda en este dispositivo.")}</p>}
     </main>
   );
 }

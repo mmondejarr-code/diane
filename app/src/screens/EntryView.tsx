@@ -20,8 +20,6 @@ const PHASE_INVITES_ES: Record<string, string> = {
 };
 const ASPECT_MEANS_ES: Record<string, string> = { conjunct: "se funde con", sextile: "le abre una puerta a", square: "presiona a", trine: "fluye fácil con", opposite: "jala en contra de" };
 
-const MOOD = ui === "es" ? ["muy bajo", "bajo", "mezclado", "bueno", "muy bueno"] : ["very low", "low", "mixed", "good", "very good"];
-const ENERGY = ui === "es" ? ["agotada", "cansada", "normal", "animada", "acelerada"] : ["drained", "tired", "ordinary", "lively", "wired"];
 const local = (iso: string) => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
@@ -33,7 +31,7 @@ export default function EntryView({ entry, entries, profile, onChange, onDelete 
   const [text, setText] = useState(entry.text);
   const [when, setWhen] = useState(local(entry.created_at));
   const [busy, setBusy] = useState(false);
-  const s = entry.sky, g = entry.signals;
+  const s = entry.sky;
   const at = new Date(entry.created_at);
   const transits = profile ? transitsTo(profile.chart, at) : s.transits ?? [];
 
@@ -77,17 +75,7 @@ export default function EntryView({ entry, entries, profile, onChange, onDelete 
       )}
       <Thread entry={entry} profile={profile} onChange={onChange} />
 
-      {g && (
-        <section className="block">
-          <h3>{t("What Diane noted", "Lo que Diane notó")}</h3>
-          <p className="chips">
-            <span>{t("Mood", "Ánimo")}: {MOOD[g.mood + 2]}</span><span>{t("Energy", "Energía")}: {ENERGY[g.energy + 2]}</span>
-            {[...g.themes, ...g.people, ...g.places, ...g.body, ...g.symbols].map((x, i) => <span key={x + i}>{x}</span>)}
-          </p>
-        </section>
-      )}
-
-      <section className="block">
+      <section className="block night">
         <h3>{t("The sky", "El cielo")}</h3>
         <div className="skyrow"><Moon phase={s.moonPhase} size={56} label={phase(s.phase)} />
           <p><b>{phase(s.phase)} {t("in", "en")} {sign(s.moonSign)}</b>, {Math.round(s.illumination * 100)}{t("% lit. Sun in", "% iluminada. Sol en")} {sign(s.sunSign)}.

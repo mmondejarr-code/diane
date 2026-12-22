@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ChartWheel from "../components/ChartWheel";
 import { isAdmin } from "../lib/library";
 import { faceIdAvailable, lockOff, lockSettings, setLock } from "../lib/lock";
 import { deleteEverything, exportAll, signOut, type Profile } from "../lib/db";
@@ -14,6 +15,7 @@ export default function You({ profile, onEditBirth }: { profile: Profile; onEdit
   const [face, setFace] = useState(false);
   const [lock, setLockState] = useState(lockSettings());
   const [settingUp, setSettingUp] = useState(false);
+  const [chart, setChart] = useState(false);
   const [lockErr, setLockErr] = useState<string | null>(null);
 
   async function turnOn(ev: React.FormEvent<HTMLFormElement>) {
@@ -42,50 +44,56 @@ export default function You({ profile, onEditBirth }: { profile: Profile; onEdit
     if (e) setErr(e); else { location.hash = ""; location.reload(); }
   }
 
+  const seg = <T extends string>(now: T, opts: [T, string][], pick: (k: T) => void, label: string) => (
+    <div className="seg" role="group" aria-label={label}>
+      {opts.map(([k, l]) => <button key={k} className={now === k ? "on" : ""} aria-pressed={now === k} onClick={() => pick(k)}>{l}</button>)}
+    </div>
+  );
   return (
     <main className="page you">
-      <a className="link back" href="#entries">‹ {t("Entries", "Entradas")}</a>
+      <p className="lab">{t("Settings", "Ajustes")}</p>
       <h1>{profile.name}</h1>
-      <p className="sub">{t(`Sun in ${sign("Sun")}, Moon in ${sign("Moon")}${rising ? `, rising ${rising}` : ""}. Born ${born}${profile.birth_time ? ` at ${profile.birth_time}` : ""} in ${profile.birth_place.name}.`, `Sol en ${signName(sign("Sun") ?? "")}, Luna en ${signName(sign("Moon") ?? "")}${rising ? `, ascendente ${signName(rising)}` : ""}. Naciste el ${born}${profile.birth_time ? ` a las ${profile.birth_time}` : ""} en ${profile.birth_place.name}.`)}</p>
-      <ul className="settings">
-        <li>
-          {lock ? <>
-            <button className="link" onClick={() => { if (confirm(t("Turn off the lock?", "¿Quitar el candado?"))) { lockOff(); setLockState(null); } }}>{t("Turn off the lock", "Quitar el candado")}</button>
-            <span className="fine">{t(`Locked with ${lock.credentialId ? "Face ID and a PIN" : "a PIN"} after ${lock.minutes} minutes away.`, `Se cierra con ${lock.credentialId ? "Face ID y un PIN" : "un PIN"} tras ${lock.minutes} minutos fuera.`)}</span>
-          </> : settingUp ? (
+      <p className="sub">{t(`Born ${born}${profile.birth_time ? ` at ${profile.birth_time}` : ""} in ${profile.birth_place.name}.`, `Naciste el ${born}${profile.birth_time ? ` a las ${profile.birth_time}` : ""} en ${profile.birth_place.name}.`)}</p>
+      <div className="group">
+        <div className="big">
+          <div><span className="lab">{t("Sun", "Sol")}</span><b>{signName(sign("Sun") ?? "")}</b></div>
+          <div><span className="lab">{t("Moon", "Luna")}</span><b>{signName(sign("Moon") ?? "")}</b></div>
+          <div><span className="lab">{t("Rising", "Ascendente")}</span><b>{rising ? signName(rising) : "—"}</b></div>
+        </div>
+        <button className="set link-row" onClick={() => setChart(!chart)}>{chart ? t("Hide your chart", "Ocultar tu carta") : t("See your chart", "Ver tu carta")}<span aria-hidden>›</span></button>
+        {chart && <div className="chart-in"><ChartWheel chart={profile.chart} /></div>}
+      </div>
+
+      <div className="group">
+        <div className="set"><span>{t("Language", "Idioma")}</span>{seg(ui, [["en", "English"], ["es", "Español"]], (k) => k !== ui && setUi(k), "Language / Idioma")}</div>
+        <div className="set"><span>{t("Theme", "Tema")}</span>{seg(look, [["auto", t("Auto", "Auto")], ["light", t("Light", "Claro")], ["dark", t("Dark", "Oscuro")]], (k) => { setTheme(k); setLook(k); }, t("Theme", "Tema"))}</div>
+        <div className="set col">
+          <div className="set-line"><span>{face ? "Face ID" : t("Lock", "Candado")}</span>
+            {lock ? <button className="inline" onClick={() => { if (confirm(t("Turn off the lock?", "¿Quitar el candado?"))) { lockOff(); setLockState(null); } }}>{t("On · turn off", "Activo · quitar")}</button>
+              : !settingUp && <button className="inline" onClick={() => setSettingUp(true)}>{t("Off · turn on", "Apagado · activar")}</button>}
+          </div>
+          {lock && <span className="fine">{t(`Locks with ${lock.credentialId ? "Face ID and a PIN" : "a PIN"} after ${lock.minutes} minutes away.`, `Se cierra con ${lock.credentialId ? "Face ID y un PIN" : "un PIN"} tras ${lock.minutes} minutos fuera.`)}</span>}
+          {settingUp && (
             <form className="email-form" onSubmit={turnOn}>
-              <input name="pin" type="password" inputMode="numeric" autoComplete="new-password" placeholder={t("PIN, 4 to 6 digits", "PIN, de 4 a 6 dígitos")} required />
-              <input name="again" type="password" inputMode="numeric" autoComplete="new-password" placeholder={t("The same PIN again", "El mismo PIN otra vez")} required />
+              <input className="field" name="pin" type="password" inputMode="numeric" autoComplete="new-password" placeholder={t("PIN, 4 to 6 digits", "PIN, de 4 a 6 dígitos")} required />
+              <input className="field" name="again" type="password" inputMode="numeric" autoComplete="new-password" placeholder={t("The same PIN again", "El mismo PIN otra vez")} required />
               {face && <label className="check"><input name="face" type="checkbox" defaultChecked /> {t("Unlock with Face ID", "Desbloquear con Face ID")}</label>}
               <div className="row"><button className="btn">{t("Lock Diane", "Ponerle candado")}</button><button type="button" className="link" onClick={() => setSettingUp(false)}>{t("Cancel", "Cancelar")}</button></div>
             </form>
-          ) : <>
-            <button className="link" onClick={() => setSettingUp(true)}>{t("Lock Diane", "Ponerle candado")}</button>
-            <span className="fine">{t(`${face ? "Face ID" : "A PIN"} when she opens, and after a few minutes away.`, `${face ? "Face ID" : "Un PIN"} al abrirla, y después de unos minutos fuera.`)}</span>
-          </>}
+          )}
           {lockErr && <p className="err">{lockErr}</p>}
-        </li>
-        <li><button className="link" onClick={onEditBirth}>{t("Edit birth data", "Editar datos de nacimiento")}</button></li>
-        {admin && <li><a className="link" href="#library">{t("Library", "Biblioteca")}</a><span className="fine">{t("Diane's books. Only admins see this.", "Los libros de Diane. Solo los admins ven esto.")}</span></li>}
-        <li><button className="link" onClick={download}>{t("Export my data", "Exportar mis datos")}</button><span className="fine">{t("Every entry, reply and chart, as one file.", "Cada entrada, respuesta y carta, en un solo archivo.")}</span></li>
-        <li><button className="link" onClick={async () => { await signOut(); location.hash = ""; location.reload(); }}>{t("Sign out", "Cerrar sesión")}</button></li>
-        <li>
-          <button className="lang" style={{ justifySelf: "start", margin: "6px 0" }} onClick={() => setUi(ui === "en" ? "es" : "en")} aria-label={t("Language: English. Switch to Spanish", "Idioma: español. Cambiar a inglés")}>
-            <span className={ui === "en" ? "on" : ""}>English</span><span className={ui === "es" ? "on" : ""}>Español</span>
-          </button>
-          <span className="fine">Language / Idioma</span>
-        </li>
-        <li>
-          <div className="lang" role="group" style={{ justifySelf: "start", margin: "6px 0" }} aria-label={t("Screen", "Pantalla")}>
-            {([["auto", t("Auto", "Auto")], ["light", t("Light", "Claro")], ["dark", t("Dark", "Oscuro")]] as [Theme, string][]).map(([k, label]) => (
-              <span key={k} role="button" tabIndex={0} className={look === k ? "on" : ""} onClick={() => { setTheme(k); setLook(k); }}>{label}</span>
-            ))}
-          </div>
-          <span className="fine">{t("Auto goes dark from 8 pm to 7 am.", "Auto se oscurece de 8 pm a 7 am.")}</span>
-        </li>
-        <li><button className="link danger" onClick={wipe}>{t("Delete my account and everything in it", "Borrar mi cuenta y todo lo que tiene")}</button></li>
-      </ul>
+        </div>
+      </div>
+
+      <div className="group">
+        <button className="set link-row" onClick={onEditBirth}>{t("Birth details", "Datos de nacimiento")}<span aria-hidden>›</span></button>
+        <button className="set link-row" onClick={download}>{t("Export my entries", "Exportar mis entradas")}<span aria-hidden>›</span></button>
+        {admin && <a className="set link-row" href="#library">{t("Library", "Biblioteca")}<span aria-hidden>›</span></a>}
+        <button className="set link-row" onClick={async () => { await signOut(); location.hash = ""; location.reload(); }}>{t("Sign out", "Cerrar sesión")}<span aria-hidden>›</span></button>
+      </div>
+      <button className="link danger delete" onClick={wipe}>{t("Delete my account and everything in it", "Borrar mi cuenta y todo lo que tiene")}</button>
       {err && <p className="err">{err}</p>}
+      <p className="fine center">{t("I'm a witch, not a fanatic. Your entries are yours.", "Soy bruja, no fanática. Tus entradas son tuyas.")}</p>
     </main>
   );
 }
