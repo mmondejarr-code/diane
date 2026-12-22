@@ -294,6 +294,8 @@ html.vt[data-to="night"] { background: var(--night); }
 /* Today's reading; the Marseille card shown with a pattern */
 .reading { margin: 26px auto 0; max-width: 34rem; text-align: left; border-top: 1px solid var(--line); padding-top: 18px; animation: ink .6s ease both; }
 .reading-text { font: 21px/1.4 var(--serif); margin: 0; color: var(--ink); }
+.reading-more { font: 18px/1.45 var(--serif); color: #4A3D32; margin: 12px 0 0; animation: ink .5s ease both; }
+.reading-open { padding-left: 0 !important; margin-top: 4px; }
 .reading-label { font: 10px var(--mono); letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin: 0 0 10px; }
 .reading .sky { text-align: left !important; font-size: 11px !important; }
 .reading .reading-text + .sky { margin-top: 16px !important; }

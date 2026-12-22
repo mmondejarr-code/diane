@@ -65,12 +65,12 @@ export async function readPatterns(entries: Entry[]) {
 }
 
 // Today's reading of the sky against this person's chart. One per day, kept on this device.
-export interface Reading { reading: string; sources: string[]; lang: string }
+export interface Reading { line: string; more: string; sources: string[]; lang: string }
 export async function todaysReading(profile: Profile, entries: Entry[]): Promise<Reading> {
   const day = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, local
   const key = `diane:reading:${profile.chart.utc}:${day}`;
   const kept = localStorage.getItem(key);
-  if (kept) return JSON.parse(kept);
+  if (kept) { const r = JSON.parse(kept); if (r.line) return r; } // an older, one-paragraph reading is fetched again
   const lang = (entries.find((e) => e.signals?.language)?.signals?.language ?? navigator.language).slice(0, 2);
   const sky = skyAt(new Date(), profile.chart);
   const r = (await post("/api/today", { profile, sky, recent: entries.slice(0, 12), tz, lang })) as Omit<Reading, "lang">;

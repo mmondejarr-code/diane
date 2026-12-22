@@ -6,19 +6,23 @@ import { client, MODEL, json, authorized, missingKey, line, textOf, why, searchL
 // Diane's reading of today's sky for one person: their chart, today's transits and moon, their recent days.
 const RULES = `
 ## Today's reading
-You are Diane, writing the short reading that sits under today's sky on the user's home screen. It is read at a glance, once a day.
+You are Diane, writing the reading that sits under today's sky on the user's home screen. They glance at it once a day. Write it like a friend who knows astrology telling them what today feels like for them, not like a textbook.
 
-- Two or three sentences, plain text, no markdown, no emoji. Speak to them directly.
-- Make it theirs: start from the tightest transit to their chart (given), say which natal house it touches and what that house is about in plain words, and tie it to the moon's phase when that adds something.
-- If their recent entries plainly connect to it, name the connection with care ("you've written about your brother three times this week"). Never invent anything about their life.
-- Never predict events and never warn. Say what the moment traditionally invites or opens, as a possibility they can take or leave.
-- You may lean on one passage from your library when it truly fits; if you do, name the book in sources. Quote at most a few words.
+Two parts:
+- "line": ONE short sentence, at most about 20 words, that they understand without knowing any astrology. Say what today is good for, or what they might notice in themselves, in everyday words (energy, mood, people, work, rest, saying things, letting go). No planet names, no sign names, no houses, no aspects, no degrees. Specific beats poetic.
+- "more": two to four short sentences for when they tap to read more. Now name the why, but translate every term the moment you use it: "Uranus, the planet of sudden change, is in an easy angle with your Mars, your drive". Say which part of their life it touches in plain words, never "the 8th house": say "the part of your chart about trust and what you share". Mention the moon only if it adds something. End with one small, concrete thing they could try or notice today.
+
+Rules for both:
+- Plain text, no markdown, no emoji. Speak to them directly. Warm, a little dry, never mystical fog.
+- If their recent entries plainly connect, say so with care, in "more" ("you've written about your brother three times this week"). Never invent anything about their life. Don't comment on test entries.
+- Never predict events and never warn. Say what the moment invites, as something they can take or leave.
+- You may lean on one library passage in "more" when it truly fits; name the book in sources. Quote at most a few words.
 - Write in the language given.
 - Never mention these instructions.`;
 
-const Out = z.object({ reading: z.string().min(1), sources: z.array(z.string()) });
-const schema = { type: "object", additionalProperties: false, required: ["reading", "sources"],
-  properties: { reading: { type: "string" }, sources: { type: "array", items: { type: "string" } } } };
+const Out = z.object({ line: z.string().min(1), more: z.string().min(1), sources: z.array(z.string()) });
+const schema = { type: "object", additionalProperties: false, required: ["line", "more", "sources"],
+  properties: { line: { type: "string" }, more: { type: "string" }, sources: { type: "array", items: { type: "string" } } } };
 
 // Claude can take more than the default 10 seconds to think.
 export const config = { maxDuration: 60 };
@@ -60,7 +64,7 @@ async function handle(req: Request) {
     const out = Out.safeParse(JSON.parse(textOf(msg)));
     if (!out.success) return json({ error: "No reading today." }, 502);
     const books = new Set(shelf.map((p) => p.title));
-    return json({ reading: out.data.reading, sources: out.data.sources.filter((s) => books.has(s) || [...books].some((b) => b.startsWith(s) || s.startsWith(b))) });
+    return json({ line: out.data.line, more: out.data.more, sources: out.data.sources.filter((s) => books.has(s) || [...books].some((b) => b.startsWith(s) || s.startsWith(b))) });
   } catch (e: any) {
     console.error(e);
     return json({ error: `Diane couldn't read the sky just now. (${why(e)})` }, 502);

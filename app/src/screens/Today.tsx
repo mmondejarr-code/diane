@@ -19,6 +19,7 @@ export default function Today({ profile, entries, onSaved }: { profile: Profile 
   const h = now.getHours();
   const hello = h < 5 ? "Still up" : h < 12 ? "Good morning" : h < 19 ? "Good afternoon" : "Good evening";
   const [reading, setReading] = useState<Reading | null | "loading">("loading");
+  const [more, setMore] = useState(false);
   const [readErr, setReadErr] = useState<string | null>(null);
   useEffect(() => {
     if (!profile?.chart) return setReading(null);
@@ -43,7 +44,10 @@ export default function Today({ profile, entries, onSaved }: { profile: Profile 
         <h2 className="reading-label">Your sky today</h2>
         {reading === "loading" && profile?.chart && <p className="reading-wait">Diane is reading your sky…</p>}
         {readErr && <p className="reading-wait quiet">Your sky reading didn't come through: {readErr}</p>}
-        {reading && reading !== "loading" && <p className="reading-text">{reading.reading}</p>}
+        {reading && reading !== "loading" && <p className="reading-text">{reading.line}</p>}
+        {reading && reading !== "loading" && (more
+          ? <p className="reading-more">{reading.more}</p>
+          : <button className="link reading-open" onClick={() => setMore(true)}>Tell me more ›</button>)}
         <p className="sky">{skyLine()}{s.eclipse ? ` ${s.eclipse}.` : ""}</p>
         {s.transits?.[0] && <p className="sky">{s.transits[0].planet} {s.transits[0].aspect} your natal {s.transits[0].natal}.</p>}
         {reading && reading !== "loading" && reading.sources.length > 0 && <p className="reading-src">From {reading.sources.map((s) => `“${s}”`).join(", ")}</p>}
