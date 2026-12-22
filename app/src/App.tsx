@@ -74,6 +74,19 @@ export default function App() {
     );
   };
 
+  // The settings circle stays in its corner, out of the way while you scroll down through text, back when you scroll up.
+  useEffect(() => {
+    let last = scrollY;
+    const on = () => {
+      const y = scrollY, h = document.documentElement;
+      if (y < 40 || y < last - 4) h.removeAttribute("data-scrolling");
+      else if (y > last + 4) h.setAttribute("data-scrolling", "");
+      last = y;
+    };
+    addEventListener("scroll", on, { passive: true });
+    return () => removeEventListener("scroll", on);
+  }, []);
+
   if (!ready) return shell("auth", null);
   if (recovering) return shell("auth", <NewPassword onDone={() => setRecovering(false)} />);
   if (!user) return shell("auth", <Welcome onIn={load} />);

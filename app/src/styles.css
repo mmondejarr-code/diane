@@ -49,8 +49,9 @@ p { margin: 0; }
 .sky-bg canvas { display: block; }
 .sky-label { position: absolute; left: 24px; top: calc(var(--safe-t) + 52px); color: var(--star); font: 600 9px var(--label); letter-spacing: 1.4px; text-transform: uppercase; opacity: .85; }
 .sky-label b { display: block; font: italic 400 19px/1.15 var(--serif); letter-spacing: 0; text-transform: none; margin-top: 6px; }
-.me { position: absolute; z-index: 5; left: 20px; top: calc(var(--safe-t) + 8px); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
-  border: 1px solid rgba(246, 231, 214, .45); background: rgba(26, 19, 16, .5); color: var(--star); font: 600 14px var(--serif); text-decoration: none; transition: background .3s, color .3s; }
+.me { position: fixed; z-index: 5; left: 20px; top: calc(var(--safe-t) + 8px); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid rgba(246, 231, 214, .45); background: rgba(26, 19, 16, .5); color: var(--star); font: 600 14px var(--serif); text-decoration: none; transition: background .3s, color .3s, opacity .3s, translate .3s; }
+html[data-scrolling] .me { opacity: 0; translate: 0 -10px; pointer-events: none; }
 .me.on { background: var(--star); color: var(--night); }
 .wordmark { position: fixed; z-index: 1; left: 0; right: 0; top: calc(var(--top) - 128px); text-align: center; color: var(--star); margin: 0; font: italic 400 54px/1 var(--serif); letter-spacing: -.5px; }
 .glyph { font-family: "Noto Sans Symbols", var(--label); font-size: 1.25em; line-height: 0; }
