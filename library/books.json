@@ -142,5 +142,14 @@
     "edition": "Vol. 2, 1900; the only volume on Gutenberg",
     "origin": "Project Gutenberg #1650",
     "license": "public_domain"
+  },
+  {
+    "file": "hall-secret-teachings.txt",
+    "title": "The Secret Teachings of All Ages",
+    "author": "Manly P. Hall",
+    "edition": "1928 first edition (copyright not renewed); sacred-texts.com etext, J. B. Hare, 2001",
+    "origin": "sacred-texts.com etext, from a PDF the owner supplied",
+    "license": "public_domain",
+    "terms": "Scanned at sacred-texts.com, November, 2001. J. B. Hare, Redactor. These files may be used for any non-commercial purpose, provided this notice of attribution is left intact."
   }
 ]
