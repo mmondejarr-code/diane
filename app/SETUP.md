@@ -14,7 +14,7 @@ Create an empty private repository called `diane`. The code goes there.
 
 ## 2. Supabase
 1. Create a project at supabase.com. Pick a region close to you.
-2. Open **SQL Editor**, paste all of `supabase/schema.sql`, and run it. If your project was set up before December 22, 2026, run `supabase/migrations/20261222_rate_limit.sql` instead: it adds the count of calls per person.
+2. Open **SQL Editor**, paste all of `supabase/schema.sql`, and run it. If your project was set up before December 22, 2026, run `supabase/migrations/20261222_rate_limit.sql` instead: it adds the count of calls per person. For notes to your future self, also run `supabase/migrations/20261223_letters.sql`.
 3. **Authentication → Providers → Google**: turn it on. It asks for a Google OAuth client ID and secret. Make them in Google Cloud Console (APIs & Services → Credentials → OAuth client ID, type "Web application"), with the redirect URL Supabase shows you.
 4. **Authentication → URL Configuration**: set the Site URL to your Vercel address once you have it (step 4).
 5. **Project Settings → API**: copy the Project URL, the anon public key, and the service_role key. The service_role key can do anything in the database: it goes only into Vercel, never into the app or a chat.

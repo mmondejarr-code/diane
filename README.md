@@ -205,6 +205,7 @@ Diane can say what a moon phase traditionally invites, such as release at the wa
 - Timeline of entries
 - **The sky stays with the entries.** There is no separate sky page. Each entry carries its sky snapshot, and opening an entry shows that sky in detail: the fact (with dates and durations), what the tradition says it invites (labeled), and what the user's record shows for past occurrences.
 - Location and weather on every entry
+- **Notes to your future self:** written or dictated, sealed until a chosen date (the next new moon, a birthday, a year from now), then waiting on Today. Diane is never sent them.
 
 ### Patterns
 
@@ -263,7 +264,6 @@ Each pattern has three layers:
 - **Apple Health:** sleep, steps, heart rate variability, menstrual cycle, opt-in per source.
 - **Stop**, based on Gurdjieff's stop exercise: at random moments Diane pings, "Stop. Where are you? What is your body doing? What were you just thinking?" A 10-second voice answer catches the user between entries, when they are most on autopilot. It would work through the Siri Shortcut, the lock screen, and the Apple Watch.
 - **Ask Diane:** chat with your own journal.
-- **Notes to your future self:** a voice note that unlocks on a chosen date, such as a birthday or a year from now.
 - **History-based outlooks** ("the last three times this transit happened, you logged..."): maybe, and only in neutral wording.
 - **Vedic (Jyotish) layer.**
 

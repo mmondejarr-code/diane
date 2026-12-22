@@ -11,6 +11,8 @@ import Patterns from "./screens/Patterns";
 import You from "./screens/You";
 import Library from "./screens/Library";
 import NewPassword from "./screens/NewPassword";
+import Later, { LetterView } from "./screens/Later";
+import { listLetters, type Letter } from "./lib/letters";
 import Lock from "./screens/Lock";
 import Offline from "./screens/Offline";
 import { lockSettings } from "./lib/lock";
@@ -20,7 +22,7 @@ import { adoptOldKeys, setDeviceUser } from "./lib/device";
 import { t } from "./lib/i18n";
 
 const byDate = (xs: Entry[]) => [...xs].sort((a, b) => b.created_at.localeCompare(a.created_at));
-const ROUTES = /^(today|dream|entries|entry\/.+|patterns(\/.*)?|you|library)$/;
+const ROUTES = /^(today|dream|entries|entry\/.+|patterns(\/.*)?|later(\/.+)?|you|library)$/;
 const route = () => { const r = location.hash.slice(1); return ROUTES.test(r) ? r : "today"; };
 
 // A sign-in or password link that failed comes back with the reason in the address. Say it in words and clean the address.
@@ -47,6 +49,7 @@ export default function App() {
   const [notice, setNotice] = useState(linkTrouble);
   const [, setHour] = useState(hourKey());
   const [user, setUser] = useState<{ id: string } | null>(null);
+  const [letters, setLetters] = useState<Letter[] | null>(null); // notes to the future self; null while the feature isn't set up
   const [total, setTotal] = useState(0);       // how many entries there are, loaded or not
   const [whole, setWhole] = useState(false);   // every entry is here
   const deleted = useRef(new Set<string>());
@@ -71,7 +74,9 @@ export default function App() {
       const u = await currentUser();
       if (!u) { who.current = null; setDeviceUser(null); adoptOldKeys(); setUser(null); setProfile(null); setEntries([]); setBoot("ready"); return; }
       setDeviceUser(u.id); adoptOldKeys();
-      const [p, e] = await Promise.all([getProfile(), firstPage()]);
+      let found: Letter[] | null = null;
+      const [p, e] = await Promise.all([getProfile(), firstPage(), listLetters().then((x) => { found = x; }).catch(() => {})]);
+      setLetters(found);
       if (quiet && changes.current !== before) return;
       who.current = u.id;
       setProfile(p); setEntries(e.entries); setTotal(e.total); setUser(u); setBoot("ready");
@@ -175,17 +180,21 @@ export default function App() {
   const gone = (id: string) => { changes.current++; deleted.current.add(id); setEntries((xs) => xs.filter((x) => x.id !== id)); };
   const removed = (id: string) => { gone(id); location.hash = "entries"; };
   const open = at.startsWith("entry/") ? entries.find((e) => e.id === at.slice(6)) : undefined;
-  const tab = at.startsWith("entry/") ? (cameFrom.current.startsWith("patterns") ? "patterns" : "entries") : at.startsWith("patterns") ? "patterns" : at;
+  const tab = at.startsWith("entry/") ? (cameFrom.current.startsWith("patterns") ? "patterns" : "entries") : at.startsWith("patterns") ? "patterns" : at.startsWith("later") ? "today" : at;
+  const changeLetters = (f: (xs: Letter[]) => Letter[]) => { changes.current++; setLetters((xs) => f(xs ?? [])); };
   const origin = cameFrom.current.startsWith("patterns/") ? { href: "#" + cameFrom.current, label: t("Pattern", "Patrón") } : { href: "#entries", label: t("Entries", "Entradas") };
   const me = <a className={"me" + (at === "you" || at === "library" ? " on" : "")} href={at === "you" ? "#today" : "#you"} aria-label={t("Settings", "Ajustes")}>{profile.name.trim()[0]?.toUpperCase() ?? "·"}</a>;
   return shell(sheetFor(at), (
     <>
-      {at === "today" && <Today notice={notice} onNotice={() => setNotice(null)} whole={whole} profile={profile} entries={entries} onSaved={saved} onPatch={patch} onDeleted={gone} />}
+      {at === "today" && <Today letters={letters} notice={notice} onNotice={() => setNotice(null)} whole={whole} profile={profile} entries={entries} onSaved={saved} onPatch={patch} onDeleted={gone} />}
       {at === "dream" && <Dream profile={profile} entries={entries} onSaved={saved} onPatch={patch} onDeleted={gone} />}
       {at === "entries" && <Entries entries={entries} total={whole ? entries.length : Math.max(total, entries.length)} whole={whole} />}
       {open && <EntryView key={open.id} entry={open} entries={entries} profile={profile} back={origin} onPatch={patch} onDelete={removed} />}
       {at.startsWith("entry/") && !open && !whole && <main className="page"><p className="sub">{t("One moment…", "Un momento…")}</p></main>}
       {at.startsWith("entry/") && !open && whole && <main className="page"><p className="sub">{t("That entry isn't here anymore.", "Esa entrada ya no está.")}</p><a className="link" href="#entries">‹ {t("Entries", "Entradas")}</a></main>}
+      {at === "later" && letters && <Later letters={letters} profile={profile} onChange={changeLetters} />}
+      {at.startsWith("later/") && letters && <LetterView key={at} letter={letters.find((l) => l.id === at.slice(6))} onChange={changeLetters} />}
+      {at.startsWith("later") && !letters && <main className="page"><p className="sub">{t("I can't reach your notes right now.", "Ahorita no alcanzo tus notas.")}</p><a className="link" href="#today">‹ {t("Today", "Hoy")}</a></main>}
       {at === "you" && <You profile={profile} onEditBirth={() => { setEditing(true); window.scrollTo(0, 0); }} />}
       {at.startsWith("patterns") && <Patterns entries={entries} whole={whole} profile={profile} at={at} />}
       {at === "library" && <Library />}

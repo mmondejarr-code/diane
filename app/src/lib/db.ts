@@ -59,7 +59,7 @@ export const demo = !url || !key;
 export const supabase: SupabaseClient | null = demo ? null : createClient(url!, key!);
 
 // ---- demo mode: everything stays in this browser ----
-const ls = {
+export const ls = {
   get<T>(k: string, d: T): T { try { return JSON.parse(localStorage.getItem("diane:" + k) ?? "") as T; } catch { return d; } },
   set(k: string, v: unknown) { localStorage.setItem("diane:" + k, JSON.stringify(v)); },
 };
@@ -142,7 +142,7 @@ export async function listEntries(limit: number): Promise<Entry[]> {
 }
 
 // Writes give up after 15 seconds, so a dead connection becomes a message and not a frozen screen.
-const cap = () => AbortSignal.timeout(15000);
+export const cap = () => AbortSignal.timeout(15000);
 
 // The id is made on the device: trying again after a lost answer writes the same entry, never a second one.
 export async function addEntry(e: Omit<Entry, "created_at">): Promise<Entry> {
@@ -173,12 +173,20 @@ export async function deleteEntry(id: string) {
   if (error) throw error;
 }
 
+// Notes to the future self, words included: it's all theirs. A missing table (its migration not run yet) is just no notes.
+async function allLetters(): Promise<unknown[]> {
+  if (demo) return ls.get<unknown[]>("letters", []);
+  const { data, error } = await supabase!.from("letters").select("created_at, opens_on, opened_at, text").order("opens_on").limit(1000).abortSignal(cap());
+  if (error && error.code !== "PGRST205" && error.code !== "42P01") throw error;
+  return data ?? [];
+}
+
 // Everything Diane holds about this person, as one file.
 export async function exportAll() {
-  const [profile, entries] = await Promise.all([getProfile(), allEntries()]);
+  const [profile, entries, letters] = await Promise.all([getProfile(), allEntries(), allLetters()]);
   // Her readings, the conversations about patterns and the notes live on this device; they're yours too.
   const on_this_device = Object.fromEntries(device.keys().map((k) => [k, device.get<unknown>(k, null)]));
-  return { exported_at: new Date().toISOString(), profile, entries, on_this_device };
+  return { exported_at: new Date().toISOString(), profile, entries, letters_to_yourself: letters, on_this_device };
 }
 
 // Deletes the account and everything in it. With Supabase this goes through the server, which holds the admin key.

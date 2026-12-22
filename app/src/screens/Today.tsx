@@ -5,11 +5,12 @@ import { useEffect, useMemo, useState } from "react";
 import { glide } from "../lib/motion";
 import { countPatterns } from "../lib/counting";
 import { daysUntil, skyAt, turnsFrom } from "../lib/sky";
+import { arrived, type Letter } from "../lib/letters";
 import { quip, unanswered } from "../lib/quips";
 import { strengthWord } from "../lib/findings";
 import { currentNote, dismissNote, maybeNote } from "../lib/compose";
 import { todaysReading, type Patch, type Reading } from "../lib/compose";
-import { aspect, phase, planet, sign, t, ui } from "../lib/i18n";
+import { aspect, locale, phase, planet, sign, t, ui } from "../lib/i18n";
 
 // The eclipse note from sky.ts ("Total lunar eclipse in 2 days") in Spanish.
 const ECL: Record<string, string> = { Penumbral: "penumbral", Partial: "parcial", Total: "total", Annular: "anular", Hybrid: "híbrido" };
@@ -52,7 +53,7 @@ function moonCountdown(full: string, fresh: string, now: Date) {
   return n <= 0 ? t(`${name} tonight`, `${name} esta noche`) : n === 1 ? t(`${name} tomorrow`, `${name} mañana`) : t(`${name} in ${n} days`, `${name} en ${n} días`);
 }
 
-export default function Today({ profile, entries, whole, onSaved, onPatch, onDeleted, notice, onNotice }: { notice?: string | null; onNotice?: () => void; profile: Profile | null; entries: Entry[]; whole: boolean; onSaved: (e: Entry) => void; onPatch: Patch; onDeleted: (id: string) => void }) {
+export default function Today({ profile, entries, whole, onSaved, onPatch, onDeleted, letters, notice, onNotice }: { letters: Letter[] | null; notice?: string | null; onNotice?: () => void; profile: Profile | null; entries: Entry[]; whole: boolean; onSaved: (e: Entry) => void; onPatch: Patch; onDeleted: (id: string) => void }) {
   const now = new Date();
   const s = skyAt(now, profile?.chart);
   const h = now.getHours();
@@ -89,6 +90,12 @@ export default function Today({ profile, entries, whole, onSaved, onPatch, onDel
         <h1>{hello}{profile ? `, ${profile.name.trim().split(/\s+/)[0]}` : ""}.</h1>
         <p className="sub">{line.about ? <a href={"#entry/" + line.about.id}>{line.text}</a> : line.text}</p>
       </>} />
+      {letters?.filter((l) => arrived(l) && !l.opened_at).map((l) => (
+        <a key={l.id} className="entry letter arrived" href={"#later/" + l.id}>
+          <span className="seal" aria-hidden />
+          <span><b>{t("A note from you", "Una nota tuya")}</b><small>{t("Written on ", "Escrita el ")}{new Date(l.created_at).toLocaleDateString(locale, { month: "long", day: "numeric", year: "numeric" })}</small><i>{t("Open it ›", "Abrirla ›")}</i></span>
+        </a>
+      ))}
       {notice && (
         <aside className="note" role="status">
           <p className="lab accent">{t("About that link", "Sobre ese enlace")}</p>
@@ -113,6 +120,7 @@ export default function Today({ profile, entries, whole, onSaved, onPatch, onDel
         {reading && reading !== "loading" && <button className="link reading-open" onClick={() => setMore(!more)}>{more ? t("Back to today", "Volver a hoy") : t("Tell me more ›", "Cuéntame más ›")}</button>}
       </section>
       {h < 11 && <a className="dreamlink" href="#dream">{t("Did you dream? Tell me before it fades ›", "¿Soñaste? Cuéntame antes de que se borre ›")}</a>}
+      {letters && <a className="dreamlink" href="#later">{t("Leave a note for your future self ›", "Déjale una nota a tu yo del futuro ›")}</a>}
       {/* Last, so when it arrives late it pushes nothing. */}
       {note && (
         <aside className="note">
