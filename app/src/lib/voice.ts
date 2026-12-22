@@ -12,10 +12,12 @@ export function voiceLang(): string {
 export function setVoiceLang(code: string) { localStorage.setItem("diane:voice", code); }
 
 // The ember follows your voice: a level meter on the mic writes --voice (0 to 1) on the page; CSS does the rest.
-// iPhone may refuse a second use of the mic while speech recognition runs; if that ever breaks listening, the meter turns itself off for good.
+// Not on iPhone or iPad: there a second use of the mic takes it from speech recognition, which then hears nothing and says nothing.
+// The mirror still breathes while listening there; it just doesn't follow the volume.
+const APPLE_TOUCH = typeof navigator !== "undefined" && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
 let meter: { stop: () => void } | null = null;
 async function startMeter() {
-  if (localStorage.getItem("diane:meter") === "off" || !navigator.mediaDevices?.getUserMedia) return;
+  if (APPLE_TOUCH || localStorage.getItem("diane:meter") === "off" || !navigator.mediaDevices?.getUserMedia) return;
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const ctx = new AudioContext();
