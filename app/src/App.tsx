@@ -73,7 +73,7 @@ export default function App() {
       </>
     );
   };
-  const word = <p className="wordmark" aria-hidden>Diane<span>{t("a journal that listens", "un diario que escucha")}</span></p>;
+  const word = <p className="wordmark" aria-hidden>Diane</p>;
 
   if (!ready) return shell("auth", null);
   if (recovering) return shell("auth", <NewPassword onDone={() => setRecovering(false)} />, word);

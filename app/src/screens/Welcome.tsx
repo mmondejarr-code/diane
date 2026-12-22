@@ -1,5 +1,4 @@
 import { useState } from "react";
-import Mirror from "../components/Mirror";
 import { demo, sendPasswordReset, signInWithEmail, signInWithGoogle } from "../lib/db";
 import { t } from "../lib/i18n";
 
@@ -27,7 +26,6 @@ export default function Welcome({ onIn }: { onIn: () => void }) {
 
   return (
     <main className="page welcome">
-      <Mirror listening={false} onClick={() => document.querySelector<HTMLInputElement>(".welcome input")?.focus()} />
       <form onSubmit={submit} className="email-form" key={create ? "new" : "back"}>
         <p className="welcome-say">{create ? t("New here? Tell me where to find you.", "¿Nueva por aquí? Dime dónde encontrarte.") : t("Welcome back. Remind me who you are.", "Qué bueno que volviste. Recuérdame quién eres.")}</p>
         <input className="field" name="email" type="email" required autoComplete="email" placeholder={t("Email", "Correo")} aria-label={t("Email", "Correo")} />

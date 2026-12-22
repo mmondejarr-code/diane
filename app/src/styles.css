@@ -53,10 +53,19 @@ p { margin: 0; }
   border: 1px solid rgba(246, 231, 214, .45); background: rgba(26, 19, 16, .5); color: var(--star); font: 600 14px var(--serif); text-decoration: none; transition: background .3s, color .3s; }
 .me.on { background: var(--star); color: var(--night); }
 .wordmark { position: fixed; z-index: 1; left: 0; right: 0; top: calc(var(--top) - 128px); text-align: center; color: var(--star); margin: 0; font: italic 400 54px/1 var(--serif); letter-spacing: -.5px; }
-.wordmark span { display: block; font: italic 400 17px var(--serif); color: #C9B8A6; letter-spacing: 0; margin-top: 6px; }
+.glyph { font-family: "Noto Sans Symbols", var(--label); font-size: 1.25em; line-height: 0; }
 
 html[data-sheet="low"] { --top: calc(var(--safe-t) + 330px); }
-html[data-sheet="auth"] { --top: max(calc(var(--safe-t) + 280px), calc(100dvh - 400px)); }
+/* The door: no paper, just the form floating in the night. */
+html[data-sheet="auth"] { --top: max(calc(var(--safe-t) + 170px), calc(50dvh - 110px));
+  --bg: transparent; --ink: #F6E7D6; --mute: #B3A291; --accent: #E89A72; color-scheme: dark; }
+html[data-sheet="auth"] .sheet { border-radius: 0; box-shadow: none; }
+html[data-sheet="auth"] .sky-label { display: none; }
+html[data-sheet="auth"] .wordmark { top: calc(var(--top) - 96px); font-size: 64px; }
+html[data-sheet="auth"] .field { background: rgba(246, 231, 214, .06); border-color: rgba(246, 231, 214, .2); color: #F6E7D6; }
+html[data-sheet="auth"] .field::placeholder { color: rgba(246, 231, 214, .45); }
+html[data-sheet="auth"] .btn:not(.ghost) { background: #F6E7D6; color: #1A1310; }
+html[data-sheet="auth"] .welcome-say { color: #C9B8A6; }
 html[data-lift] { --top: calc(var(--safe-t) + 140px); }
 .sheet { position: relative; z-index: 2; margin-top: var(--top); min-height: calc(100dvh - var(--top)); background: var(--bg); color: var(--ink);
   border-radius: 32px 32px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .25);
@@ -165,7 +174,8 @@ html[data-lift] .today .capture:not(.long) > .mirror-wrap { opacity: 0; transfor
 .reading .sky + .sky { margin-top: 4px; }
 .reading-src { font: 500 12px var(--label); color: var(--mute); margin-top: 8px; }
 .reading-open { padding-left: 0; margin-top: 4px; }
-.reading-wait { font: italic 17px var(--serif); color: var(--mute); margin-top: 8px; animation: breathe 1.8s ease-in-out infinite; }
+.reading-wait { font: italic 17px var(--serif); color: var(--mute); margin-top: 8px; animation: fade 2.4s ease-in-out infinite; }
+@keyframes fade { 50% { opacity: .45; } }
 .reading-wait.quiet { animation: none; font-size: 14px; }
 .dreamlink { display: block; margin-top: 18px; color: var(--accent); text-decoration: none; font: italic 17px var(--serif); }
 

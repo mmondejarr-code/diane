@@ -94,7 +94,8 @@ export default function Sky({ initial }: { initial?: string }) {
         for (const [x, y] of fig.stars) { g.beginPath(); g.arc(bx + x, by + y, 2.3, 0, 7); g.fill(); }
         g.globalAlpha = 1;
       }
-      moon(W - 90 + k * 48, safe + 72 - k * 50, 30 - k * 14);
+      // At the door it is only the night: no moon, no figure.
+      if (sheet !== "auth") moon(W - 90 + k * 48, safe + 72 - k * 50, 30 - k * 14);
     };
     raf = requestAnimationFrame(frame);
     return () => { cancelAnimationFrame(raf); removeEventListener("resize", size); };
@@ -105,7 +106,7 @@ export default function Sky({ initial }: { initial?: string }) {
     <div className="sky-bg" aria-hidden={false}>
       <canvas ref={ref} aria-hidden />
       <p className="sky-label">
-        {t(`Moon in ${s.moonSign}`, `Luna en ${sign(s.moonSign)}`)} {GLYPH[gi]}{"\uFE0E"} · {t(`${lit}% lit`, `${lit}% iluminada`)}
+        {t(`Moon in ${s.moonSign}`, `Luna en ${sign(s.moonSign)}`)} <span className="glyph">{GLYPH[gi]}{"\uFE0E"}</span> · {t(`${lit}% lit`, `${lit}% iluminada`)}
         <b>{phase(s.phase)}</b>
       </p>
     </div>
