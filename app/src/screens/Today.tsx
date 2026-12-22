@@ -51,7 +51,7 @@ export default function Today({ profile, entries, onSaved }: { profile: Profile 
   const now = new Date();
   const s = skyAt(now, profile?.chart);
   const h = now.getHours();
-  const hello = h < 5 ? t("Still up", "¿Todavía sin dormir") : h < 12 ? t("Good morning", "Buenos días") : h < 19 ? t("Good afternoon", "Buenas tardes") : t("Good evening", "Buenas noches");
+  const hello = h < 5 ? t("Hello", "Hola") : h < 12 ? t("Good morning", "Buenos días") : h < 19 ? t("Good afternoon", "Buenas tardes") : t("Good evening", "Buenas noches");
   const [reading, setReading] = useState<Reading | null | "loading">("loading");
   const [more, setMore] = useState(false);
   const [readErr, setReadErr] = useState<string | null>(null);
@@ -72,7 +72,7 @@ export default function Today({ profile, entries, onSaved }: { profile: Profile 
     <main className="page today">
       <Capture kind="day" profile={profile} onSaved={onSaved} head={<>
         <p className="lab">{moonCountdown(s.nextFull, s.nextNew, now)}</p>
-        <h1>{hello}{profile ? `, ${profile.name.trim().split(/\s+/)[0]}` : ""}{ui === "es" && h < 5 ? "?" : "."}</h1>
+        <h1>{hello}{profile ? `, ${profile.name.trim().split(/\s+/)[0]}` : ""}.</h1>
         <p className="sub">{todays.length ? t("You already wrote today. Something else?", "Ya escribiste hoy. ¿Algo más?") : t("Tap the mirror. I've got all night.", "Toca el espejo. Tengo toda la noche.")}</p>
       </>} />
       {/* What the sky means for this person comes first; the raw positions sit under it as fine print. */}
