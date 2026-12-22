@@ -4,13 +4,27 @@ import type { Entry, Profile } from "../lib/db";
 import { useEffect, useState } from "react";
 import { daysUntil, skyAt } from "../lib/sky";
 import { todaysReading, type Reading } from "../lib/compose";
+import { aspect, phase, planet, sign, t, ui } from "../lib/i18n";
+
+// The eclipse note from sky.ts ("Total lunar eclipse in 2 days") in Spanish.
+const ECL: Record<string, string> = { Penumbral: "penumbral", Partial: "parcial", Total: "total", Annular: "anular", Hybrid: "híbrido" };
+export function eclipseText(e: string) {
+  if (ui !== "es") return e;
+  const m = e.match(/^(\w+) (lunar|solar) eclipse (.*)$/);
+  if (!m) return e;
+  const days = (n: string) => (n === "1" ? "1 día" : n + " días");
+  const when = m[3] === "today" ? "hoy" : m[3].replace(/^in (\d+) days?$/, (_, n) => "en " + days(n)).replace(/^(\d+) days? ago$/, (_, n) => "hace " + days(n));
+  return `Eclipse ${m[2]} ${ECL[m[1]] ?? m[1].toLowerCase()} ${when}`;
+}
 
 function skyLine(): string {
   const s = skyAt();
   const lit = Math.round(s.illumination * 100);
   const full = daysUntil(s.nextFull), nw = daysUntil(s.nextNew);
-  const next = full <= nw ? `Full in ${full === 0 ? "less than a day" : full === 1 ? "1 day" : full + " days"}` : `New in ${nw === 0 ? "less than a day" : nw === 1 ? "1 day" : nw + " days"}`;
-  return `${s.phase} in ${s.moonSign}, ${lit}% lit. ${next}.${s.retrograde.length ? ` ${s.retrograde.join(" and ")} retrograde.` : ""}`;
+  const span = (n: number) => n === 0 ? t("less than a day", "menos de un día") : n === 1 ? t("1 day", "1 día") : n + t(" days", " días");
+  const next = full <= nw ? t(`Full in ${span(full)}`, `Llena en ${span(full)}`) : t(`New in ${span(nw)}`, `Nueva en ${span(nw)}`);
+  const retro = s.retrograde.length ? " " + t(`${s.retrograde.join(" and ")} retrograde.`, `${s.retrograde.map(planet).join(" y ")} retrógrado${s.retrograde.length > 1 ? "s" : ""}.`) : "";
+  return t(`${s.phase} in ${s.moonSign}, ${lit}% lit. ${next}.${retro}`, `${phase(s.phase)} en ${sign(s.moonSign)}, ${lit}% iluminada. ${next}.${retro}`);
 }
 
 // The moon in everyday words: how far the next full or new moon is, and what the sign it's in is about.
@@ -20,52 +34,59 @@ const SIGN_SENSE: Record<string, string> = {
   Libra: "the sign of balance and other people", Scorpio: "the sign of depth and what's hidden", Sagittarius: "the sign of adventure and big ideas",
   Capricorn: "the sign of work and structure", Aquarius: "the sign of friends and the new", Pisces: "the sign of dreams and letting go",
 };
+const SIGN_SENSE_ES: Record<string, string> = {
+  Aries: "el signo de empezar cosas", Taurus: "el signo del gusto y el cuerpo", Gemini: "el signo de la conversación y la curiosidad",
+  Cancer: "el signo de la casa y los sentimientos", Leo: "el signo del juego y de dejarse ver", Virgo: "el signo del orden y el cuidado",
+  Libra: "el signo del equilibrio y los demás", Scorpio: "el signo de lo profundo y lo escondido", Sagittarius: "el signo de la aventura y las grandes ideas",
+  Capricorn: "el signo del trabajo y la estructura", Aquarius: "el signo de los amigos y lo nuevo", Pisces: "el signo de los sueños y de soltar",
+};
 function moonCountdown(full: string, fresh: string, now: Date) {
   const days = (iso: string) => { const d = new Date(iso); return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 864e5); };
-  const [name, n] = days(full) <= days(fresh) ? ["Full moon", days(full)] : ["New moon", days(fresh)];
-  return n <= 0 ? `${name} tonight` : n === 1 ? `${name} tomorrow` : `${name} in ${n} days`;
+  const isFull = days(full) <= days(fresh), n = isFull ? days(full) : days(fresh);
+  const name = isFull ? t("Full moon", "Luna llena") : t("New moon", "Luna nueva");
+  return n <= 0 ? t(`${name} tonight`, `${name} esta noche`) : n === 1 ? t(`${name} tomorrow`, `${name} mañana`) : t(`${name} in ${n} days`, `${name} en ${n} días`);
 }
 
 export default function Today({ profile, entries, onSaved }: { profile: Profile | null; entries: Entry[]; onSaved: (e: Entry) => void }) {
   const now = new Date();
   const s = skyAt(now, profile?.chart);
   const h = now.getHours();
-  const hello = h < 5 ? "Still up" : h < 12 ? "Good morning" : h < 19 ? "Good afternoon" : "Good evening";
+  const hello = h < 5 ? t("Still up", "¿Todavía sin dormir") : h < 12 ? t("Good morning", "Buenos días") : h < 19 ? t("Good afternoon", "Buenas tardes") : t("Good evening", "Buenas noches");
   const [reading, setReading] = useState<Reading | null | "loading">("loading");
   const [more, setMore] = useState(false);
   const [readErr, setReadErr] = useState<string | null>(null);
   useEffect(() => {
     if (!profile?.chart) return setReading(null);
     let live = true;
-    todaysReading(profile, entries).then((r) => live && setReading(r)).catch((e) => { if (live) { setReading(null); setReadErr(e?.message ?? "unknown error"); } });
+    todaysReading(profile, entries).then((r) => live && setReading(r)).catch((e) => { if (live) { setReading(null); setReadErr(e?.message ?? t("unknown error", "error desconocido")); } });
     return () => { live = false; };
   }, [profile?.chart?.utc]); // eslint-disable-line react-hooks/exhaustive-deps
   const todays = entries.filter((e) => new Date(e.created_at).toDateString() === now.toDateString());
   return (
     <main className="page today">
       <div className="lead">
-      <button className="tab" onClick={() => document.getElementById("sky")?.scrollIntoView({ behavior: "smooth" })} aria-label="Read what today's sky means for you">
-        <span className="tab-main"><Moon phase={s.moonPhase} size={26} label={s.phase} />{moonCountdown(s.nextFull, s.nextNew, now)}</span>
-        <span className="tab-sub">in {s.moonSign}, {SIGN_SENSE[s.moonSign] ?? "its own sign"}</span>
+      <button className="tab" onClick={() => document.getElementById("sky")?.scrollIntoView({ behavior: "smooth" })} aria-label={t("Read what today's sky means for you", "Lee lo que el cielo de hoy significa para ti")}>
+        <span className="tab-main"><Moon phase={s.moonPhase} size={26} label={phase(s.phase)} />{moonCountdown(s.nextFull, s.nextNew, now)}</span>
+        <span className="tab-sub">{t(`in ${s.moonSign}, ${SIGN_SENSE[s.moonSign] ?? "its own sign"}`, `en ${sign(s.moonSign)}, ${SIGN_SENSE_ES[s.moonSign] ?? "su propio signo"}`)}</span>
       </button>
-      <h1>{hello}{profile ? `, ${profile.name.trim().split(/\s+/)[0]}` : ""}.</h1>
-      <p className="sub">{todays.length ? "You already wrote today. Something else?" : "What's with you today?"}</p>
+      <h1>{hello}{profile ? `, ${profile.name.trim().split(/\s+/)[0]}` : ""}{ui === "es" && h < 5 ? "?" : "."}</h1>
+      <p className="sub">{todays.length ? t("You already wrote today. Something else?", "Ya escribiste hoy. ¿Algo más?") : t("What's with you today?", "¿Qué traes hoy?")}</p>
       </div>
       <Capture kind="day" profile={profile} onSaved={onSaved} />
       {/* What the sky means for this person comes first; the raw positions sit under it as fine print. */}
-      <section className="reading" id="sky" aria-label="Your sky today">
-        <h2 className="reading-label">Your sky today</h2>
-        {reading === "loading" && profile?.chart && <p className="reading-wait">Diane is reading your sky…</p>}
-        {readErr && <p className="reading-wait quiet">Your sky reading didn't come through: {readErr}</p>}
+      <section className="reading" id="sky" aria-label={t("Your sky today", "Tu cielo hoy")}>
+        <h2 className="reading-label">{t("Your sky today", "Tu cielo hoy")}</h2>
+        {reading === "loading" && profile?.chart && <p className="reading-wait">{t("Diane is reading your sky…", "Diane está leyendo tu cielo…")}</p>}
+        {readErr && <p className="reading-wait quiet">{t("Your sky reading didn't come through:", "Tu lectura del cielo no llegó:")} {readErr}</p>}
         {reading && reading !== "loading" && <p className="reading-text">{reading.line}</p>}
         {reading && reading !== "loading" && (more
           ? <p className="reading-more">{reading.more}</p>
-          : <button className="link reading-open" onClick={() => setMore(true)}>Tell me more ›</button>)}
-        <p className="sky">{skyLine()}{s.eclipse ? ` ${s.eclipse}.` : ""}</p>
-        {s.transits?.[0] && <p className="sky">{s.transits[0].planet} {s.transits[0].aspect} your natal {s.transits[0].natal}.</p>}
-        {reading && reading !== "loading" && reading.sources.length > 0 && <p className="reading-src">From {reading.sources.map((s) => `“${s}”`).join(", ")}</p>}
+          : <button className="link reading-open" onClick={() => setMore(true)}>{t("Tell me more ›", "Cuéntame más ›")}</button>)}
+        <p className="sky">{skyLine()}{s.eclipse ? ` ${eclipseText(s.eclipse)}.` : ""}</p>
+        {s.transits?.[0] && <p className="sky">{t(`${s.transits[0].planet} ${s.transits[0].aspect} your natal ${s.transits[0].natal}.`, `${planet(s.transits[0].planet)} ${aspect(s.transits[0].aspect)} tu ${planet(s.transits[0].natal)} natal.`)}</p>}
+        {reading && reading !== "loading" && reading.sources.length > 0 && <p className="reading-src">{t("From", "De")} {reading.sources.map((s) => `“${s}”`).join(", ")}</p>}
       </section>
-      {h < 11 && <a className="dreamlink" href="#dream">Did you dream? Tell me before it fades ›</a>}
+      {h < 11 && <a className="dreamlink" href="#dream">{t("Did you dream? Tell me before it fades ›", "¿Soñaste? Cuéntame antes de que se borre ›")}</a>}
     </main>
   );
 }

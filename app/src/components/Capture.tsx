@@ -5,6 +5,7 @@ import LangSwitch from "./LangSwitch";
 import { useVoice, canListen } from "../lib/voice";
 import { saveAndAsk } from "../lib/compose";
 import type { Entry, Profile } from "../lib/db";
+import { t } from "../lib/i18n";
 
 // Speak (or write) one entry, save it, then show Diane's reply.
 export default function Capture({ kind, profile, onSaved, dark }: { kind: Entry["kind"]; profile: Profile | null; onSaved: (e: Entry) => void; dark?: boolean }) {
@@ -35,15 +36,15 @@ export default function Capture({ kind, profile, onSaved, dark }: { kind: Entry[
     <section className={"capture" + (dark ? " dark" : "")}>
       <Mirror listening={v.listening} busy={busy} onClick={tap} />
       {canListen && !busy && <LangSwitch disabled={v.listening} />}
-      {v.listening && <p className="listening">Mm. I'm here.</p>}
+      {v.listening && <p className="listening">{t("Mm. I'm here.", "Mm. Aquí estoy.")}</p>}
       {(writing || hasText) && !busy && (
         <textarea ref={area} value={v.text} onChange={(e) => v.setText(e.target.value)} rows={4}
-          placeholder={kind === "dream" ? "The dream, as it comes…" : "Say it, or type it…"} />
+          placeholder={kind === "dream" ? t("The dream, as it comes…", "El sueño, como vaya saliendo…") : t("Say it, or type it…", "Dilo, o escríbelo…")} />
       )}
-      {busy && <p className="listening">Diane is reading…</p>}
+      {busy && <p className="listening">{t("Diane is reading…", "Diane está leyendo…")}</p>}
       <div className="row">
-        {!writing && !hasText && !busy && <button className="link" onClick={() => { setWriting(true); setTimeout(() => area.current?.focus(), 50); }}>Write instead</button>}
-        {hasText && !v.listening && !busy && <button className="btn" onClick={save}>Save</button>}
+        {!writing && !hasText && !busy && <button className="link" onClick={() => { setWriting(true); setTimeout(() => area.current?.focus(), 50); }}>{t("Write instead", "Mejor escribo")}</button>}
+        {hasText && !v.listening && !busy && <button className="btn" onClick={save}>{t("Save", "Guardar")}</button>}
       </div>
       {last && <Thread key={last.entry.id} entry={last.entry} profile={profile} error={last.error} dark={dark}
         onChange={(e) => { setLast({ entry: e, error: null }); onSaved(e); }} />}

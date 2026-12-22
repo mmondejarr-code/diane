@@ -218,3 +218,16 @@ export function chartContext(chart: Chart, place: { lat: number; lon: number } |
   if (cusps) lines.push(`Planets now, by the natal house they are passing through: ${PLANETS.map((p) => `${p} in the ${ORD(houseOf(longitude(p, now), cusps))}`).join(", ")}.`);
   return lines.join("\n");
 }
+
+// The lunar cycle a moment falls in: from the new moon before it to the next one, named by its full moon's sign.
+export interface Cycle { start: Date; end: Date; full: Date; fullSign: string }
+const cycles = new Map<string, Cycle>();
+export function lunarCycle(date: Date): Cycle {
+  const start = A.SearchMoonPhase(0, date, -32)!.date;
+  const key = start.toISOString().slice(0, 13);
+  const hit = cycles.get(key); if (hit) return hit;
+  const end = A.SearchMoonPhase(0, new Date(start.getTime() + 864e5), 32)!.date;
+  const full = A.SearchMoonPhase(180, start, 32)!.date;
+  const c = { start, end, full, fullSign: signOf(longitude("Moon", full)) };
+  cycles.set(key, c); return c;
+}

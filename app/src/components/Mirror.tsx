@@ -1,3 +1,5 @@
+import { t } from "../lib/i18n";
+
 // The obsidian mirror: Diane's presence. The ember breathes; it quickens while she listens.
 export default function Mirror({ listening, busy, onClick }: { listening: boolean; busy?: boolean; onClick: () => void }) {
   return (
@@ -9,7 +11,7 @@ export default function Mirror({ listening, busy, onClick }: { listening: boolea
         <path d="M110 0 L113 7 L110 5 L107 7 Z M110 220 L113 213 L110 215 L107 213 Z M0 110 L7 107 L5 110 L7 113 Z M220 110 L213 107 L215 110 L213 113 Z" fill="#B0301C" />
       </svg>
       <button className={"mirror" + (listening ? " on" : "") + (busy ? " busy" : "")} onClick={onClick}
-        aria-label={listening ? "Stop and save" : "Speak to Diane"} disabled={busy}>
+        aria-label={listening ? t("Stop and save", "Detener y guardar") : t("Speak to Diane", "Háblale a Diane")} disabled={busy}>
         {listening && <span className="ripple" />}
         <span className="ember" />
         <span className="glint" />

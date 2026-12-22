@@ -1,5 +1,16 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Sky, Chart } from "./sky";
+import { t } from "./i18n";
+
+// Supabase's sign-in errors, in the app's words (others pass through as they come).
+const AUTH_ES: Record<string, string> = {
+  "Invalid login credentials": "Ese correo y esa contraseña no coinciden.",
+  "User already registered": "Ya hay una cuenta con ese correo.",
+  "Email not confirmed": "Todavía no confirmas tu correo. Revisa tu bandeja.",
+  "Password should be at least 8 characters.": "La contraseña necesita al menos 8 caracteres.",
+  "New password should be different from the old password.": "La contraseña nueva tiene que ser distinta a la anterior.",
+};
+const authError = (m?: string) => (m ? t(m, AUTH_ES[m] ?? m) : null);
 
 export interface Place { name: string; lat: number; lon: number; tz?: string }
 export interface Weather { tempC: number; code: number; cloud: number; label: string }
@@ -67,7 +78,7 @@ export async function signInWithEmail(email: string, password: string, create: b
   const r = create
     ? await supabase!.auth.signUp({ email, password })
     : await supabase!.auth.signInWithPassword({ email, password });
-  return r.error?.message ?? null;
+  return authError(r.error?.message);
 }
 
 export async function signOut() {
@@ -138,7 +149,7 @@ export async function exportAll() {
 export async function deleteEverything(): Promise<string | null> {
   if (demo) { Object.keys(localStorage).filter((k) => k.startsWith("diane:")).forEach((k) => localStorage.removeItem(k)); return null; }
   const r = await fetch("/api/delete-account", { method: "POST", headers: { authorization: `Bearer ${await accessToken()}` } });
-  if (!r.ok) return (await r.json().catch(() => ({}))).error ?? "Couldn't delete right now.";
+  if (!r.ok) return (await r.json().catch(() => ({}))).error ?? t("Couldn't delete right now.", "Ahorita no se pudo borrar.");
   await supabase!.auth.signOut();
   return null;
 }
@@ -146,11 +157,11 @@ export async function deleteEverything(): Promise<string | null> {
 export async function sendPasswordReset(email: string): Promise<string | null> {
   if (demo) return null;
   const { error } = await supabase!.auth.resetPasswordForEmail(email, { redirectTo: location.origin });
-  return error?.message ?? null;
+  return authError(error?.message);
 }
 
 export async function setNewPassword(password: string): Promise<string | null> {
   if (demo) return null;
   const { error } = await supabase!.auth.updateUser({ password });
-  return error?.message ?? null;
+  return authError(error?.message);
 }

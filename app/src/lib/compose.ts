@@ -2,6 +2,7 @@ import { addEntry, accessToken, listEntries, updateEntry, type Entry, type Profi
 import { skyAt } from "./sky";
 import { here, placeName, weatherAt } from "./geo";
 import { searchLocal } from "./library";
+import { t, ui } from "./i18n";
 
 export const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -11,7 +12,7 @@ export async function post(path: string, body: unknown) {
   const raw = await r.text();
   let j: any = {}; try { j = JSON.parse(raw); } catch { /* Vercel's own error page, not ours */ }
   // When the platform itself fails, it names the reason in capitals (e.g. FUNCTION_INVOCATION_TIMEOUT): show that.
-  if (!r.ok) throw new Error(j.error ?? `Diane is resting (${r.status} ${raw.match(/[A-Z]+(?:_[A-Z]+){2,}/)?.[0] ?? ""}).`.replace(" ).", ")."));
+  if (!r.ok) throw new Error(j.error ?? t(`Diane is resting (${r.status} ${raw.match(/[A-Z]+(?:_[A-Z]+){2,}/)?.[0] ?? ""}).`, `Diane está descansando (${r.status} ${raw.match(/[A-Z]+(?:_[A-Z]+){2,}/)?.[0] ?? ""}).`).replace(" ).", ")."));
   return j;
 }
 
@@ -61,17 +62,17 @@ export async function redate(entry: Entry, when: Date, profile: Profile | null):
 }
 
 export async function readPatterns(entries: Entry[]) {
-  return post("/api/patterns", { entries, tz });
+  return post("/api/patterns", { entries, tz, lang: ui === "es" ? "Spanish" : "English" });
 }
 
 // Today's reading of the sky against this person's chart. One per day, kept on this device.
 export interface Reading { line: string; more: string; sources: string[]; lang: string }
 export async function todaysReading(profile: Profile, entries: Entry[]): Promise<Reading> {
   const day = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, local
-  const key = `diane:reading:${profile.chart.utc}:${day}`;
+  const key = `diane:reading:${profile.chart.utc}:${day}:${ui}`;
   const kept = localStorage.getItem(key);
   if (kept) { const r = JSON.parse(kept); if (r.line) return r; } // an older, one-paragraph reading is fetched again
-  const lang = (entries.find((e) => e.signals?.language)?.signals?.language ?? navigator.language).slice(0, 2);
+  const lang = ui; // the reading follows the language chosen for the app
   const sky = skyAt(new Date(), profile.chart);
   const r = (await post("/api/today", { profile, sky, recent: entries.slice(0, 12), tz, lang })) as Omit<Reading, "lang">;
   for (const k of Object.keys(localStorage)) if (k.startsWith("diane:reading:")) localStorage.removeItem(k); // keep only today's

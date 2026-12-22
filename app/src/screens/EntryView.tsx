@@ -5,9 +5,23 @@ import { deleteEntry, updateEntry, type Entry, type Profile } from "../lib/db";
 import { redate } from "../lib/compose";
 import { transitsTo } from "../lib/sky";
 import { PHASE_INVITES, ASPECT_MEANS } from "../lib/tradition";
+import { aspect, locale, phase, planet, sign, t, ui } from "../lib/i18n";
+import { eclipseText } from "./Today";
 
-const MOOD = ["very low", "low", "mixed", "good", "very good"];
-const ENERGY = ["drained", "tired", "ordinary", "lively", "wired"];
+const PHASE_INVITES_ES: Record<string, string> = {
+  "New moon": "Empezar a oscuras: poner una intención y guardártela.",
+  "Waxing crescent": "Dar el primer paso pequeño en lo que empezaste.",
+  "First quarter": "Decisiones y fricción: pasar la primera resistencia.",
+  "Waxing gibbous": "Pulir y ajustar antes de que todo llegue a su punto.",
+  "Full moon": "Culminación y visibilidad: las cosas salen a la luz y las emociones se suben.",
+  "Waning gibbous": "Compartir lo aprendido, agradecer, digerir.",
+  "Last quarter": "Soltar y sacar lo que no funcionó.",
+  "Waning crescent": "Descansar y rendirse antes del siguiente ciclo.",
+};
+const ASPECT_MEANS_ES: Record<string, string> = { conjunct: "se funde con", sextile: "le abre una puerta a", square: "presiona a", trine: "fluye fácil con", opposite: "jala en contra de" };
+
+const MOOD = ui === "es" ? ["muy bajo", "bajo", "mezclado", "bueno", "muy bueno"] : ["very low", "low", "mixed", "good", "very good"];
+const ENERGY = ui === "es" ? ["agotada", "cansada", "normal", "animada", "acelerada"] : ["drained", "tired", "ordinary", "lively", "wired"];
 const local = (iso: string) => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
@@ -27,11 +41,11 @@ export default function EntryView({ entry, entries, profile, onChange, onDelete 
   const same = entries.filter((e) => e.sky.phase === s.phase);
   const withMood = (xs: Entry[]) => xs.filter((e) => e.signals).map((e) => e.signals!.mood);
   const inPhase = withMood(same), rest = withMood(entries.filter((e) => e.sky.phase !== s.phase));
-  let record = `${same.length} of your ${entries.length} entries were written under a ${s.phase.toLowerCase()}.`;
+  let record = t(`${same.length} of your ${entries.length} entries were written under a ${s.phase.toLowerCase()}.`, `${same.length} de tus ${entries.length} entradas se escribieron bajo ${phase(s.phase).toLowerCase()}.`);
   if (inPhase.length >= 3 && rest.length >= 3) {
     const d = avg(inPhase) - avg(rest);
-    record += Math.abs(d) < 0.3 ? " Your mood in them is about the same as the rest." : ` Your mood in them runs ${d > 0 ? "higher" : "lower"} than the rest (${avg(inPhase).toFixed(1)} against ${avg(rest).toFixed(1)}, on a scale from -2 to 2).`;
-  } else record += " Too few to compare yet.";
+    record += Math.abs(d) < 0.3 ? t(" Your mood in them is about the same as the rest.", " Tu ánimo en ellas es más o menos igual que en las demás.") : t(` Your mood in them runs ${d > 0 ? "higher" : "lower"} than the rest (${avg(inPhase).toFixed(1)} against ${avg(rest).toFixed(1)}, on a scale from -2 to 2).`, ` Tu ánimo en ellas va más ${d > 0 ? "alto" : "bajo"} que en las demás (${avg(inPhase).toFixed(1)} contra ${avg(rest).toFixed(1)}, en una escala de -2 a 2).`);
+  } else record += t(" Too few to compare yet.", " Todavía son muy pocas para comparar.");
 
   async function save() {
     setBusy(true);
@@ -42,21 +56,21 @@ export default function EntryView({ entry, entries, profile, onChange, onDelete 
   }
 
   async function remove() {
-    if (!confirm("Delete this entry? This can't be undone.")) return;
+    if (!confirm(t("Delete this entry? This can't be undone.", "¿Borrar esta entrada? No se puede deshacer."))) return;
     await deleteEntry(entry.id); onDelete(entry.id);
   }
 
   return (
     <main className="page entry-view">
-      <a className="link back" href="#entries">‹ Entries</a>
-      <p className="when">{at.toLocaleString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}{entry.kind === "dream" ? " · Dream" : ""}</p>
+      <a className="link back" href="#entries">‹ {t("Entries", "Entradas")}</a>
+      <p className="when">{at.toLocaleString(locale, { weekday: "long", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}{entry.kind === "dream" ? t(" · Dream", " · Sueño") : ""}</p>
 
       {editing ? (
         <div className="edit">
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} />
-          <label>Date and time<input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></label>
-          <p className="fine">Changing the date moves the entry's sky with it.</p>
-          <div className="row"><button className="btn" onClick={save} disabled={busy}>Save</button><button className="link" onClick={() => { setEditing(false); setText(entry.text); setWhen(local(entry.created_at)); }}>Cancel</button></div>
+          <label>{t("Date and time", "Fecha y hora")}<input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></label>
+          <p className="fine">{t("Changing the date moves the entry's sky with it.", "Si cambias la fecha, el cielo de la entrada se mueve con ella.")}</p>
+          <div className="row"><button className="btn" onClick={save} disabled={busy}>{t("Save", "Guardar")}</button><button className="link" onClick={() => { setEditing(false); setText(entry.text); setWhen(local(entry.created_at)); }}>{t("Cancel", "Cancelar")}</button></div>
         </div>
       ) : (
         <p className="text big">{entry.text}</p>
@@ -65,37 +79,37 @@ export default function EntryView({ entry, entries, profile, onChange, onDelete 
 
       {g && (
         <section className="block">
-          <h3>What Diane noted</h3>
+          <h3>{t("What Diane noted", "Lo que Diane notó")}</h3>
           <p className="chips">
-            <span>Mood: {MOOD[g.mood + 2]}</span><span>Energy: {ENERGY[g.energy + 2]}</span>
+            <span>{t("Mood", "Ánimo")}: {MOOD[g.mood + 2]}</span><span>{t("Energy", "Energía")}: {ENERGY[g.energy + 2]}</span>
             {[...g.themes, ...g.people, ...g.places, ...g.body, ...g.symbols].map((x, i) => <span key={x + i}>{x}</span>)}
           </p>
         </section>
       )}
 
       <section className="block">
-        <h3>The sky</h3>
-        <div className="skyrow"><Moon phase={s.moonPhase} size={56} label={s.phase} />
-          <p><b>{s.phase} in {s.moonSign}</b>, {Math.round(s.illumination * 100)}% lit. Sun in {s.sunSign}.
-            {s.retrograde.length ? ` ${s.retrograde.join(" and ")} retrograde.` : " No planets retrograde."}
-            {s.eclipse ? ` ${s.eclipse}.` : ""}</p>
+        <h3>{t("The sky", "El cielo")}</h3>
+        <div className="skyrow"><Moon phase={s.moonPhase} size={56} label={phase(s.phase)} />
+          <p><b>{phase(s.phase)} {t("in", "en")} {sign(s.moonSign)}</b>, {Math.round(s.illumination * 100)}{t("% lit. Sun in", "% iluminada. Sol en")} {sign(s.sunSign)}.
+            {s.retrograde.length ? " " + t(`${s.retrograde.join(" and ")} retrograde.`, `${s.retrograde.map(planet).join(" y ")} retrógrado${s.retrograde.length > 1 ? "s" : ""}.`) : t(" No planets retrograde.", " Ningún planeta retrógrado.")}
+            {s.eclipse ? ` ${eclipseText(s.eclipse)}.` : ""}</p>
         </div>
         {transits.length > 0 && (
           <ul className="transits">
-            {transits.slice(0, 6).map((t) => <li key={t.planet + t.aspect + t.natal}>{t.planet} {t.aspect} your {t.natal}<span className="fine">{ASPECT_MEANS[t.aspect]} · {t.orb}° from exact</span></li>)}
+            {transits.slice(0, 6).map((x) => <li key={x.planet + x.aspect + x.natal}>{t(`${x.planet} ${x.aspect} your ${x.natal}`, `${planet(x.planet)} ${aspect(x.aspect)} tu ${planet(x.natal)}`)}<span className="fine">{t(ASPECT_MEANS[x.aspect], ASPECT_MEANS_ES[x.aspect])} · {t(`${x.orb}° from exact`, `a ${x.orb}° de exacto`)}</span></li>)}
           </ul>
         )}
-        <p className="tradition"><span className="tag">Tradition says</span> {PHASE_INVITES[s.phase]}</p>
-        <p className="record"><span className="tag">Your record</span> {record}</p>
+        <p className="tradition"><span className="tag">{t("Tradition says", "La tradición dice")}</span> {t(PHASE_INVITES[s.phase], PHASE_INVITES_ES[s.phase])}</p>
+        <p className="record"><span className="tag">{t("Your record", "Tu registro")}</span> {record}</p>
       </section>
 
       {(entry.place?.name || entry.weather) && (
-        <section className="block"><h3>Where</h3>
+        <section className="block"><h3>{t("Where", "Dónde")}</h3>
           <p>{[entry.place?.name, entry.weather && `${entry.weather.tempC}°, ${entry.weather.label}`].filter(Boolean).join(" · ")}</p>
         </section>
       )}
 
-      {!editing && <div className="row foot"><button className="link" onClick={() => setEditing(true)}>Edit</button><button className="link danger" onClick={remove}>Delete</button></div>}
+      {!editing && <div className="row foot"><button className="link" onClick={() => setEditing(true)}>{t("Edit", "Editar")}</button><button className="link danger" onClick={remove}>{t("Delete", "Borrar")}</button></div>}
     </main>
   );
 }

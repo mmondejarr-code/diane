@@ -162,7 +162,18 @@ textarea { resize: vertical; }
 
 /* entries */
 .entries h1, .patterns h1 { margin-bottom: 8px; }
-.day h2 { font-size: 22px; color: var(--mute); margin: 24px 0 6px; }
+.day h3 { font: 500 17px var(--serif); color: var(--mute); margin: 18px 0 4px; }
+/* Entries: search, filters, and one chapter per lunar cycle */
+.find { display: grid; gap: 10px; margin: 6px 0 8px; }
+.find input { background: transparent; border: 0; border-bottom: 1px solid var(--line); padding: 8px 2px; font-size: 18px; }
+.find input:focus { outline: none; border-bottom-color: var(--accent); }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.filters button { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 6px 12px; font: 12px var(--mono); color: var(--mute); min-height: 34px; }
+.filters button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chapter { margin-top: 30px; }
+.chapter-head { border-bottom: 1px solid var(--ink); padding-bottom: 6px; display: grid; gap: 2px; }
+.chapter-head h2 { font: italic 500 28px var(--serif); }
+.chapter-head span { font: 11px var(--mono); color: var(--mute); letter-spacing: .5px; }
 .entry { display: block; padding: 14px 16px; margin: 10px 0; background: var(--card); border: 1px solid var(--ink); text-decoration: none; color: inherit; }
 .entry .meta { display: flex; gap: 8px; align-items: center; font: 11px/1.4 var(--mono); color: var(--mute); }
 .entry .text { margin: 6px 0 0; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }

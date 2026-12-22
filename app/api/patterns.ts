@@ -66,7 +66,7 @@ export const POST = (req: Request) => handle(req).catch((e) => { console.error(e
 async function handle(req: Request) {
   const noKey = missingKey(); if (noKey) return noKey;
   if (!(await authorized(req))) return json({ error: "Sign in first." }, 401);
-  const { entries = [], tz } = (await req.json()) as { entries: EntryIn[]; tz?: string };
+  const { entries = [], tz, lang } = (await req.json()) as { entries: EntryIn[]; tz?: string; lang?: string };
   if (entries.length < 12) return json({ patterns: [], growing: true });
 
   try {
@@ -77,7 +77,7 @@ async function handle(req: Request) {
       fallbacks: "default",
       output_config: { effort: "high", format: { type: "json_schema", schema } },
       system: [{ type: "text", text: CHARACTER + "\n" + TASK, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: entries.map((e) => line(e, tz)).join("\n\n") }],
+      messages: [{ role: "user", content: entries.map((e) => line(e, tz)).join("\n\n") + (lang ? `\n\nWrite every field in this language: ${lang}.` : "") }],
     });
     const parsed = Out.safeParse(JSON.parse(textOf(msg) || "{}"));
     if (!parsed.success) return json({ error: "Diane's notes came back unreadable. Try again." }, 502);

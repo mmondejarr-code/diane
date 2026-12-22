@@ -14,6 +14,7 @@ import NewPassword from "./screens/NewPassword";
 import Lock from "./screens/Lock";
 import { lockSettings } from "./lib/lock";
 import { currentUser, getProfile, listEntries, supabase, type Entry, type Profile } from "./lib/db";
+import { t } from "./lib/i18n";
 
 const route = () => location.hash.slice(1) || "today";
 
@@ -80,7 +81,7 @@ export default function App() {
       {at === "dream" && <Dream profile={profile} onSaved={saved} />}
       {at === "entries" && <Entries entries={entries} />}
       {open && <EntryView key={open.id + open.created_at} entry={open} entries={entries} profile={profile} onChange={saved} onDelete={removed} />}
-      {at.startsWith("entry/") && !open && <main className="page"><p className="sub">That entry isn't here anymore.</p><a className="link" href="#entries">‹ Entries</a></main>}
+      {at.startsWith("entry/") && !open && <main className="page"><p className="sub">{t("That entry isn't here anymore.", "Esa entrada ya no está.")}</p><a className="link" href="#entries">‹ {t("Entries", "Entradas")}</a></main>}
       {at === "you" && <You profile={profile} onEditBirth={() => setEditing(true)} />}
       {at === "patterns" && <Patterns entries={entries} />}
       {at === "library" && <Library />}

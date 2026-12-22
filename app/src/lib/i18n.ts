@@ -1,0 +1,24 @@
+// The app's own words in English or Spanish. Diane's replies follow the language you write or speak in; this is the interface.
+export type UiLang = "en" | "es";
+const saved = typeof localStorage !== "undefined" ? (localStorage.getItem("diane:ui") as UiLang | null) : null;
+export const ui: UiLang = saved ?? (typeof navigator !== "undefined" && navigator.language.toLowerCase().startsWith("es") ? "es" : "en");
+export const locale = ui === "es" ? "es-MX" : "en-US";
+export const t = (en: string, es: string) => (ui === "es" ? es : en);
+export function setUi(l: UiLang) { localStorage.setItem("diane:ui", l); location.reload(); }
+
+const SIGN_ES: Record<string, string> = {
+  Aries: "Aries", Taurus: "Tauro", Gemini: "Géminis", Cancer: "Cáncer", Leo: "Leo", Virgo: "Virgo", Libra: "Libra",
+  Scorpio: "Escorpio", Sagittarius: "Sagitario", Capricorn: "Capricornio", Aquarius: "Acuario", Pisces: "Piscis",
+};
+export const sign = (s: string) => (ui === "es" ? SIGN_ES[s] ?? s : s);
+
+const PHASE_ES: Record<string, string> = {
+  "New moon": "Luna nueva", "Waxing crescent": "Luna creciente", "First quarter": "Cuarto creciente", "Waxing gibbous": "Gibosa creciente",
+  "Full moon": "Luna llena", "Waning gibbous": "Gibosa menguante", "Last quarter": "Cuarto menguante", "Waning crescent": "Luna menguante",
+};
+export const phase = (s: string) => (ui === "es" ? PHASE_ES[s] ?? s : s);
+
+const PLANET_ES: Record<string, string> = { Sun: "Sol", Moon: "Luna", Mercury: "Mercurio", Venus: "Venus", Mars: "Marte", Jupiter: "Júpiter", Saturn: "Saturno", Uranus: "Urano", Neptune: "Neptuno", Pluto: "Plutón", ASC: "Ascendente", MC: "Medio cielo" };
+export const planet = (s: string) => (ui === "es" ? PLANET_ES[s] ?? s : s);
+const ASPECT_ES: Record<string, string> = { conjunct: "en conjunción con", sextile: "en sextil con", square: "en cuadratura con", trine: "en trígono con", opposite: "en oposición a" };
+export const aspect = (s: string) => (ui === "es" ? ASPECT_ES[s] ?? s : s);

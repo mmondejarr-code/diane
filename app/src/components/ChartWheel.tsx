@@ -1,4 +1,5 @@
 import { SIGNS, type Chart } from "../lib/sky";
+import { t } from "../lib/i18n";
 
 const GLYPH: Record<string, string> = { Sun: "☉", Moon: "☽", Mercury: "☿", Venus: "♀", Mars: "♂", Jupiter: "♃", Saturn: "♄", Uranus: "♅", Neptune: "♆", Pluto: "♇" };
 const SIGN_GLYPH = ["♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓"];
@@ -15,7 +16,7 @@ export default function ChartWheel({ chart, draw = true }: { chart?: Chart | nul
   return (
     <div className="chart">
       {(
-        <svg viewBox="0 0 1024 1024" className={chart && draw ? "drawing" : ""} aria-label="Your birth chart">
+        <svg viewBox="0 0 1024 1024" className={chart && draw ? "drawing" : ""} aria-label={t("Your birth chart", "Tu carta natal")}>
           <circle cx={cx} cy={cy} r={R} className="ln" />
           <circle cx={cx} cy={cy} r={r} className="ln" />
           {SIGNS.map((s, i) => {

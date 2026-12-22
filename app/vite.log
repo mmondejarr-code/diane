@@ -1,10 +1,7 @@
-1:07:39 AM [vite] (client) Re-optimizing dependencies because lockfile has changed
 
-  VITE v8.4.2  ready in 286 ms
+  VITE v8.4.2  ready in 196 ms
 
   ➜  Local:   http://localhost:5173/
   ➜  Network: use --host to expose
-1:08:21 AM [vite] (client) hmr update /src/components/Capture.tsx, /src/components/Thread.tsx, /src/components/LangSwitch.tsx
-1:08:21 AM [vite] (client) hmr update /src/styles.css
-1:11:15 AM [vite] (client) hmr update /src/screens/Today.tsx
-1:11:15 AM [vite] (client) hmr update /src/styles.css
+1:32:18 AM [vite] (client) hmr update /src/styles.css
+1:32:18 AM [vite] (client) hmr update /src/screens/Entries.tsx
