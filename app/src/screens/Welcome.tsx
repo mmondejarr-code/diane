@@ -50,7 +50,7 @@ export default function Welcome({ onIn, notice }: { onIn: () => Promise<void>; n
           placeholder={create ? t("Password, eight or more", "Contraseña, ocho o más") : t("Password", "Contraseña")} aria-label={t("Password", "Contraseña")} />
         {err && <p className="err" role="alert">{err}</p>}
         {note && <p className="door-note" role="status">{note}</p>}
-        <button className="btn wide" disabled={busy}>{busy ? t("One moment…", "Un momento…") : create ? t("Begin", "Empezar") : t("Open my journal", "Abrir mi diario")}</button>
+        <button className="btn wide" disabled={busy}>{busy ? t("One moment…", "Un momento…") : create ? t("Begin", "Empezar") : t("Open Diane", "Abrir Diane")}</button>
         {GOOGLE && <button type="button" className="btn wide ghost" onClick={signInWithGoogle}>{t("Continue with Google", "Continuar con Google")}</button>}
         <p className="small">
           {create ? t("Been here before? ", "¿Ya has estado aquí? ") : t("New here? ", "¿Primera vez? ")}
