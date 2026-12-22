@@ -477,3 +477,8 @@ html[data-sheet="auth"] .field:autofill { -webkit-text-fill-color: #F6E7D6; care
 .papers { display: flex; gap: 12px; margin: 4px 0 16px; }
 .papers button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); }
 .papers button.on { outline: 2px solid var(--accent); outline-offset: 3px; }
+.from-page { display: grid; gap: 10px; margin-top: 14px; text-align: left; }
+.from-page .fine { margin: 0; }
+.from-page label:not(.check) { display: flex; align-items: center; justify-content: space-between; gap: 14px; font: 600 11px var(--label); letter-spacing: 1px; text-transform: uppercase; color: var(--mute); }
+.from-page input[type="date"] { width: auto; }
+.from-page .check input { flex: none; width: 20px; }

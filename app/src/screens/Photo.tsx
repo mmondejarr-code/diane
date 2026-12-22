@@ -77,7 +77,7 @@ export default function Photo({ id }: { id: string }) {
         </> : <button className="link" onClick={() => keep(true)} disabled={busy || !ready}>{t("Keep the whole photo as a sticker", "Usar la foto entera como sticker")}</button>}
       </div>
       <div className="row foot"><a className="link" href="#stickers">{t("Sticker box ›", "Caja de stickers ›")}</a><button className="link danger" onClick={remove}>{t("Delete photo", "Borrar foto")}</button></div>
-      <p className="fine">{t("The cutting happens on this phone, and Diane is never sent your pictures.", "El recorte se hace en este teléfono, y a Diane nunca se le mandan tus fotos.")}</p>
+      <p className="fine">{t("The cutting happens on this phone, and the photos on your entries are never sent to Diane.", "El recorte se hace en este teléfono, y las fotos de tus entradas nunca se le mandan a Diane.")}</p>
     </main>
   );
 }

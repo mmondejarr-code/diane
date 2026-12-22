@@ -5,6 +5,7 @@ import { searchLocal } from "./library";
 import { t, ui } from "./i18n";
 import type { Pattern } from "./findings";
 import { device } from "./device";
+import { pageData } from "./pictures";
 
 export const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -41,9 +42,12 @@ const slim = (e: Entry) => ({
 const lang = () => (ui === "es" ? "Spanish" : "English");
 
 // Save first (the entry must never be lost). Where you were and the weather come after, on their own time.
-export function saveEntry(id: string, kind: Entry["kind"], text: string, profile: Profile | null) {
-  return addEntry({ id, kind, text, sky: skyAt(new Date(), profile?.chart), place: null, weather: null, thread: [], asking: false });
+export function saveEntry(id: string, kind: Entry["kind"], text: string, profile: Profile | null, when?: Date) {
+  return addEntry({ id, kind, text, ...(when ? { created_at: when.toISOString() } : {}), sky: skyAt(when ?? new Date(), profile?.chart), place: null, weather: null, thread: [], asking: false });
 }
+// The words on a photographed diary page, and the day it says it was written ("" if it doesn't).
+export const readPage = async (file: File): Promise<{ text: string; date: string }> => post("/api/page", { image: await pageData(file), today: new Date().toLocaleDateString("en-CA") });
+
 // Whether to note the place and the weather: yes, no, or not asked yet.
 export const placeChoice = () => device.get<boolean | null>("place", null);
 export const setPlaceChoice = (on: boolean) => device.set("place", on);

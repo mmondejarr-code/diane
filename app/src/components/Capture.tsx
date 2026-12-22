@@ -4,11 +4,12 @@ import { shownText } from "../lib/unglue";
 import { glide } from "../lib/motion";
 import Mirror from "./Mirror";
 import Photos from "./Photos";
-import { deletePhotosOf } from "../lib/pictures";
+import { device } from "../lib/device";
+import { addPhoto, deletePhotosOf, useShelf } from "../lib/pictures";
 import Thread from "./Thread";
 import LangSwitch from "./LangSwitch";
 import { useVoice, canListen } from "../lib/voice";
-import { addWhere, askDiane, forgetFrom, placeChoice, saveEntry, setPlaceChoice, type Patch } from "../lib/compose";
+import { addWhere, askDiane, forgetFrom, placeChoice, readPage, saveEntry, setPlaceChoice, type Patch } from "../lib/compose";
 import { deleteEntry, type Entry, type Profile } from "../lib/db";
 import { t } from "../lib/i18n";
 
@@ -24,12 +25,40 @@ export default function Capture({ kind, profile, entries, onSaved, onPatch, onDe
   const nextId = useRef<string | null>(null);
   const [unfold, setUnfold] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
+  // From a paper diary: photograph the page, check what was read, and file it under the day it was written.
+  const today = new Date().toLocaleDateString("en-CA"), DAY = "draft:day:" + kind;
+  const [day, setDayState] = useState<string | null>(() => device.get<string | null>(DAY, null)); // null when this isn't from a page
+  const setDay = (d: string | null) => { setDayState(d); if (d) device.set(DAY, d); else device.del(DAY); };
+  const [pages, setPages] = useState<File[]>([]);
+  const [keepPages, setKeepPages] = useState(true);
+  const [reading, setReading] = useState<string | null>(null);
+  const [pageErr, setPageErr] = useState<string | null>(null);
+  const [explain, setExplain] = useState(false);
+  const pick = useRef<HTMLInputElement>(null), shelf = useShelf();
+  function fromPage() { if (device.get("pages-ok", false)) pick.current?.click(); else setExplain(true); }
+  async function read(list: FileList | null) {
+    const files = [...(list ?? [])].slice(0, 6); if (pick.current) pick.current.value = "";
+    if (!files.length) return;
+    device.set("pages-ok", true); setExplain(false); setPageErr(null); setLastId(null);
+    let found = "", got = v.text.trim();
+    for (const [i, f] of files.entries()) {
+      setReading(files.length > 1 ? t(`Reading your handwriting, page ${i + 1} of ${files.length}…`, `Leyendo tu letra, página ${i + 1} de ${files.length}…`) : t("Reading your handwriting…", "Leyendo tu letra…"));
+      try {
+        const p = await readPage(f);
+        if (!p.text) { setPageErr(t("I can't find any writing on that page. More light, closer, and straight from above.", "No encuentro nada escrito en esa página. Con más luz, más cerca y desde arriba.")); continue; }
+        got = got ? got + "\n\n" + p.text : p.text; found ||= p.date;
+        v.setText(got); setPages((ps) => [...ps, f]); // each page is kept as it arrives
+        setDay(found || day || today);
+      } catch (e: any) { console.error(e); setPageErr(e?.message ?? t("That page didn't come through. Try again.", "Esa página no pasó, inténtalo otra vez.")); break; }
+    }
+    setReading(null); if (got) setWriting(true);
+  }
   // Throwing away what you just said takes two taps, so a slip doesn't lose it.
   const [sure, setSure] = useState(false);
   useEffect(() => { if (!sure) return; const k = setTimeout(() => setSure(false), 4000); return () => clearTimeout(k); }, [sure]);
   function discard() {
     if (!sure) return setSure(true);
-    v.reset(); setSure(false); setFailed(false); nextId.current = null; setWriting(!canListen);
+    v.reset(); setDay(null); setPages([]); setPageErr(null); setSure(false); setFailed(false); nextId.current = null; setWriting(!canListen);
   }
   async function removeSaved() {
     if (!last || !confirm(t("Delete this entry? This can't be undone.", "¿Borrar esta entrada? No se puede deshacer."))) return;
@@ -51,12 +80,15 @@ export default function Capture({ kind, profile, entries, onSaved, onPatch, onDe
       const text = (await v.complete()).trim();
       if (!text) return;
       nextId.current ??= crypto.randomUUID();
-      const entry = await saveEntry(nextId.current, kind, text, profile);
+      const past = day && day < today ? new Date(day + "T12:00") : undefined; // the page says the day, not the hour
+      const entry = await saveEntry(nextId.current, kind, text, profile, past);
       nextId.current = null;
       v.reset(); setWriting(!canListen); setUnfold(false);
       onSaved(entry);
       askDiane(entry, profile, onPatch);
-      if (placeChoice()) where(entry.id);
+      if (keepPages && shelf) for (const f of pages) await addPhoto(f, entry.id).catch((e) => { console.error(e); setPageErr(t("The entry is saved, but the photo of the page isn't. You can add it below.", "La entrada se guardó, pero la foto de la página no. Puedes agregarla abajo.")); });
+      setDay(null); setPages([]);
+      if (placeChoice() && !past) where(entry.id); // today's weather says nothing about another day
       setLastId(entry.id);
     } catch (e) { console.error(e); setFailed(true); } // the words stay in the box, and in the draft
     finally { setBusy(false); }
@@ -94,8 +126,8 @@ export default function Capture({ kind, profile, entries, onSaved, onPatch, onDe
   // A long telling lifts the sheet: the greeting folds away and the words get the room.
   // Writing does the same from the start, so the box and Save stay above the menu and the keyboard.
   // And it stays up for her reply: nothing drops back down just because you saved.
-  const long = busy || !!last || v.text.length > 260 || (writing && (canListen || hasText));
-  const talking = v.listening || hasText || busy;
+  const long = busy || !!last || !!reading || explain || v.text.length > 260 || (writing && (canListen || hasText));
+  const talking = v.listening || hasText || busy || !!reading;
   useEffect(() => {
     document.documentElement.toggleAttribute("data-lift", long);
     return () => document.documentElement.removeAttribute("data-lift");
@@ -107,22 +139,40 @@ export default function Capture({ kind, profile, entries, onSaved, onPatch, onDe
       {head && <div className="head">{head}</div>}
       {canListen && !busy && <LangSwitch disabled={v.listening || v.settling} />}
       {v.listening && !hasText && <p className="listening">{t("Mm. I'm here.", "Mm. Aquí estoy.")}</p>}
-      {(writing || hasText) && !busy && (
+      {(writing || hasText) && !busy && !(reading && !hasText) && (
         <div className="said"><textarea ref={area} className={v.listening ? "hearing" : ""} value={v.text} readOnly={v.listening || v.settling} onChange={(e) => v.setText(e.target.value)} rows={4}
           placeholder={kind === "dream" ? t("The dream, as it comes…", "El sueño, como vaya saliendo…") : t("Say it, or type it…", "Dilo, o escríbelo…")} /></div>
       )}
+      {reading && <p className="listening" role="status">{reading}</p>}
       {busy && <p className="listening">{t("Saving…", "Guardando…")}</p>}
       {v.listening && (
         <button ref={pill} className="still" onClick={tap} aria-label={t("Listening. Tap to stop", "Escuchando. Toca para parar")}>
           <span className="dot" />{t("Listening · tap to stop", "Escuchando · toca para parar")}
         </button>
       )}
+      {day && hasText && !busy && !reading && (
+        <div className="from-page">
+          <p className="fine">{t("Check it before saving: I can misread. [?] is where I couldn't tell.", "Revísalo antes de guardar: puedo leer mal. [?] es donde no entendí.")}</p>
+          <label>{t("Written on", "Escrito el")}<input type="date" value={day} min="1900-01-01" max={today} onChange={(e) => { const d = e.target.value; if (d && d <= today) setDay(d); }} /></label>
+          {shelf && pages.length > 0 && <label className="check"><input type="checkbox" checked={keepPages} onChange={(e) => setKeepPages(e.target.checked)} /> {pages.length > 1 ? t("Keep the photos of the pages with it", "Guardar también las fotos de las páginas") : t("Keep the photo of the page with it", "Guardar también la foto de la página")}</label>}
+        </div>
+      )}
+      {pageErr && !reading && <p className="err unsaved" role="alert">{pageErr}</p>}
+      {explain && (
+        <aside className="note where" role="group">
+          <p className="lab accent">{t("From your paper diary", "De tu diario de papel")}</p>
+          <p>{t("Photograph the page and I'll copy it out for you to check. The photo goes to Claude to be read, like your entries do.", "Tómale una foto a la página y yo la copio para que la revises. La foto se manda a Claude para leerla, igual que tus entradas.")}</p>
+          <div className="row start"><button className="link" onClick={() => pick.current?.click()}>{t("Choose the photo", "Elegir la foto")}</button><button className="link" onClick={() => setExplain(false)}>{t("Not now", "Ahora no")}</button></div>
+        </aside>
+      )}
+      <input ref={pick} type="file" accept="image/*" multiple hidden onChange={(e) => read(e.target.files)} />
       {failed && !busy && <p className="err unsaved" role="alert">{t("It didn't save. Your words are still here; try again.", "No se guardó, inténtalo otra vez. Tus palabras siguen aquí.")}</p>}
       {v.trouble && !v.listening && <p className="fine trouble-mic" role="alert">{v.trouble}</p>}
       <div className="row" ref={actions}>
-        {!writing && !hasText && !busy && <button className="link" onClick={write}>{t("Write instead", "Mejor escribo")}</button>}
+        {!writing && !hasText && !busy && !reading && <button className="link" onClick={write}>{t("Write instead", "Mejor escribo")}</button>}
+        {!v.listening && !busy && !reading && !explain && (!hasText || day) && <button className="link" onClick={fromPage}>{day && hasText ? t("Another page", "Otra página") : t("Photo of a page", "Foto de una página")}</button>}
         {writing && canListen && !hasText && !busy && <button className="link" onClick={() => setWriting(false)}>{t("Never mind", "Mejor no")}</button>}
-        {hasText && !v.listening && !busy && <>
+        {hasText && !v.listening && !busy && !reading && <>
           <button className={"link" + (sure ? " danger" : "")} onClick={discard}>{sure ? t("Delete it all?", "¿Borrar todo?") : t("Delete", "Borrar")}</button>
           <button className="btn" onClick={save}>{failed ? t("Try again", "Reintentar") : t("Save", "Guardar")}</button>
         </>}

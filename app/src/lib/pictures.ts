@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { cap, currentUser, demo, ls, supabase } from "./db";
 
 // Photos on entries, the stickers cut from them, and the collages made of stickers.
-// They are yours to look at: Diane is never sent a picture.
+// They are yours to look at: Diane is never sent them. The one picture she reads is a diary page you ask her to copy out.
 export interface Picture { id: string; created_at: string; kind: "photo" | "sticker"; entry_id: string | null; path: string; w: number; h: number }
 export interface Placed { key: string; id: string; x: number; y: number; w: number; r: number } // center and width as a share of the page; turn in degrees
 export interface Collage { id: string; created_at: string; paper: string; items: Placed[] }
@@ -82,15 +82,18 @@ async function add(kind: Picture["kind"], canvas: HTMLCanvasElement, entry_id: s
   return p;
 }
 // Redrawn at a reasonable size. Redrawing also leaves behind what a camera hides in the file, such as where it was taken.
-export async function addPhoto(file: File, entry_id: string): Promise<Picture> {
+async function redraw(file: File, max: number) {
   const url = URL.createObjectURL(file);
   try {
-    const im = await loadImage(url), k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight));
+    const im = await loadImage(url), k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
     const c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
     const g = c.getContext("2d")!; g.fillStyle = "#F8F2EA"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
-    return await add("photo", c, entry_id);
+    return c;
   } finally { URL.revokeObjectURL(url); }
 }
+export const addPhoto = async (file: File, entry_id: string) => add("photo", await redraw(file, 1600), entry_id);
+// A diary page, ready to be read: big enough for small handwriting, as plain JPEG data.
+export const pageData = async (file: File) => (await redraw(file, 1568)).toDataURL("image/jpeg", 0.82).split(",")[1];
 export const addSticker = (canvas: HTMLCanvasElement, entry_id: string | null) => add("sticker", canvas, entry_id);
 
 export async function deletePicture(p: Picture) {

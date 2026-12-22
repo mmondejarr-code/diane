@@ -145,10 +145,10 @@ export async function listEntries(limit: number): Promise<Entry[]> {
 export const cap = () => AbortSignal.timeout(15000);
 
 // The id is made on the device: trying again after a lost answer writes the same entry, never a second one.
-export async function addEntry(e: Omit<Entry, "created_at">): Promise<Entry> {
+export async function addEntry(e: Omit<Entry, "created_at"> & { created_at?: string }): Promise<Entry> {
   if (demo) {
-    const entry = { ...e, created_at: new Date().toISOString() };
-    ls.set("entries", [entry, ...ls.get<Entry[]>("entries", []).filter((x) => x.id !== e.id)]);
+    const entry = { ...e, created_at: e.created_at ?? new Date().toISOString() };
+    ls.set("entries", [entry, ...ls.get<Entry[]>("entries", []).filter((x) => x.id !== e.id)].sort((a, b) => b.created_at.localeCompare(a.created_at)));
     return entry;
   }
   const user = await currentUser();

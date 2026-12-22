@@ -33,7 +33,7 @@ async function withinLimit(id: string): Promise<boolean> {
 
 // The door every Claude function shares: a key, a signed-in person, a reasonable size and a reasonable pace.
 // Without Supabase settings only a developer's own machine gets through; a deployment missing them stays shut.
-export async function enter(req: Request): Promise<{ body: any; no?: undefined } | { no: Response; body?: undefined }> {
+export async function enter(req: Request, max = MAX_BODY): Promise<{ body: any; no?: undefined } | { no: Response; body?: undefined }> {
   if (!process.env.ANTHROPIC_API_KEY) { console.error("ANTHROPIC_API_KEY is not set"); return { no: json({ error: "Diane isn't connected yet.", code: "server" }, 503) }; }
   const { url, anon } = SB();
   const deployed = (!!process.env.VERCEL && process.env.VERCEL_ENV !== "development") || process.env.NODE_ENV === "production";
@@ -44,9 +44,9 @@ export async function enter(req: Request): Promise<{ body: any; no?: undefined }
     who = me.id;
   } else if (deployed) { console.error("SUPABASE_URL and SUPABASE_ANON_KEY are not set"); return { no: json({ error: "Diane isn't connected yet.", code: "server" }, 503) }; }
   const big = { no: json({ error: "Too much at once.", code: "size" }, 413) };
-  if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY * 2) return big;
+  if (Number(req.headers.get("content-length") ?? 0) > max * 2) return big;
   const raw = await req.text();
-  if (raw.length > MAX_BODY) return big;
+  if (raw.length > max) return big;
   let body: unknown; try { body = JSON.parse(raw); } catch { body = null; }
   if (!body || typeof body !== "object") return { no: json({ error: "I couldn't read that.", code: "bad" }, 400) };
   if (!(await withinLimit(who))) return { no: json({ error: "Too many calls this hour.", code: "limit" }, 429) };
