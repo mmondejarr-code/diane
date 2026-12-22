@@ -340,3 +340,11 @@ html[data-theme="dark"] {
 html[data-theme="dark"] .page::before { mix-blend-mode: screen; opacity: .08; }
 html[data-theme="dark"] .entry, html[data-theme="dark"] textarea, html[data-theme="dark"] input { background: var(--card); color: var(--ink); }
 html[data-theme="dark"] .welcome { background: radial-gradient(ellipse at 50% 30%, #2A1F18 0%, var(--bg) 60%); }
+
+/* While speaking: the box grows with the text up to a limit, then follows the newest words; a steady "listening" pill sits under it. */
+.capture textarea.hearing { field-sizing: content; min-height: 6.5em; max-height: 42dvh; overflow-y: auto; border-color: var(--accent); }
+.still { scroll-margin-bottom: calc(100px + var(--safe-b)); display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 999px; padding: 7px 14px; font: 12px var(--mono); letter-spacing: .04em; min-height: 36px; }
+.capture.dark .still { color: #F07A57; border-color: #F07A57; }
+.still .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: hear 1.2s ease-in-out infinite; }
+@keyframes hear { 0%, 100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { .still .dot { animation: none; } }

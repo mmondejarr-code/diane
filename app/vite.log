@@ -5,3 +5,7 @@
   ➜  Network: use --host to expose
 4:54:37 PM [vite] (client) hmr update /src/styles.css
 4:54:44 PM [vite] (client) hmr update /src/styles.css
+4:59:10 PM [vite] (client) hmr update /src/components/Capture.tsx
+4:59:10 PM [vite] (client) hmr update /src/styles.css
+4:59:41 PM [vite] (client) hmr update /src/components/Capture.tsx
+4:59:41 PM [vite] (client) hmr update /src/styles.css
