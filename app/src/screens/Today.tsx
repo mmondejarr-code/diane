@@ -6,7 +6,7 @@ import { daysUntil, skyAt } from "../lib/sky";
 import { quip } from "../lib/quips";
 import { findPatterns, strengthWord } from "../lib/findings";
 import { currentNote, dismissNote, maybeNote } from "../lib/compose";
-import { todaysReading, type Reading } from "../lib/compose";
+import { todaysReading, type Patch, type Reading } from "../lib/compose";
 import { aspect, phase, planet, sign, t, ui } from "../lib/i18n";
 
 // The eclipse note from sky.ts ("Total lunar eclipse in 2 days") in Spanish.
@@ -50,7 +50,7 @@ function moonCountdown(full: string, fresh: string, now: Date) {
   return n <= 0 ? t(`${name} tonight`, `${name} esta noche`) : n === 1 ? t(`${name} tomorrow`, `${name} mañana`) : t(`${name} in ${n} days`, `${name} en ${n} días`);
 }
 
-export default function Today({ profile, entries, onSaved, onDeleted }: { profile: Profile | null; entries: Entry[]; onSaved: (e: Entry) => void; onDeleted?: (id: string) => void }) {
+export default function Today({ profile, entries, onSaved, onPatch, onDeleted }: { profile: Profile | null; entries: Entry[]; onSaved: (e: Entry) => void; onPatch: Patch; onDeleted: (id: string) => void }) {
   const now = new Date();
   const s = skyAt(now, profile?.chart);
   const h = now.getHours();
@@ -80,7 +80,7 @@ export default function Today({ profile, entries, onSaved, onDeleted }: { profil
   }, [entries.length]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <main className="page today">
-      <Capture kind="day" profile={profile} onSaved={onSaved} onDeleted={onDeleted} head={<>
+      <Capture kind="day" profile={profile} entries={entries} onPatch={onPatch} onSaved={onSaved} onDeleted={onDeleted} head={<>
         <p className="lab">{moonCountdown(s.nextFull, s.nextNew, now)}</p>
         <h1>{hello}{profile ? `, ${profile.name.trim().split(/\s+/)[0]}` : ""}.</h1>
         <p className="sub">{quip(now, s, entries, profile)}</p>

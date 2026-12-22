@@ -380,3 +380,6 @@ html[data-lift] .today .capture:not(.long) > .mirror-wrap { opacity: 0; transfor
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.unsaved { text-align: center; margin-top: 14px; }
+.ask-again { justify-self: start; padding-left: 0; }

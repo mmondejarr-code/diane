@@ -4,12 +4,13 @@ import { here, placeName, weatherAt } from "./geo";
 import { searchLocal } from "./library";
 import { t, ui } from "./i18n";
 import type { Pattern } from "./findings";
+import { device } from "./device";
 
 export const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export async function post(path: string, body: unknown) {
   const token = await accessToken();
-  const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
+  const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body), signal: AbortSignal.timeout(75000) });
   const raw = await r.text();
   let j: any = {}; try { j = JSON.parse(raw); } catch { /* Vercel's own error page, not ours */ }
   // When the platform itself fails, it names the reason in capitals (e.g. FUNCTION_INVOCATION_TIMEOUT): show that.
@@ -17,49 +18,89 @@ export async function post(path: string, body: unknown) {
   return j;
 }
 
-// Save first (the entry must never be lost), then ask Diane.
-export async function saveAndAsk(kind: Entry["kind"], text: string, profile: Profile | null) {
-  const sky = skyAt(new Date(), profile?.chart);
-  const loc = await here();
-  const [name, weather] = loc ? await Promise.all([placeName(loc.lat, loc.lon), weatherAt(loc.lat, loc.lon)]) : ["", null];
-  const entry = await addEntry({ kind, text, sky, place: loc ? { name, ...loc } : null, weather, thread: [], asking: false });
-  return askDiane(entry, profile);
+// Save first (the entry must never be lost). Where you were and the weather come after, on their own time.
+export function saveEntry(id: string, kind: Entry["kind"], text: string, profile: Profile | null) {
+  return addEntry({ id, kind, text, sky: skyAt(new Date(), profile?.chart), place: null, weather: null, thread: [], asking: false });
+}
+export async function addWhere(id: string): Promise<Partial<Entry> | null> {
+  try {
+    const loc = await here(); if (!loc) return null;
+    const [name, weather] = await Promise.all([placeName(loc.lat, loc.lon), weatherAt(loc.lat, loc.lon)]);
+    const patch = { place: { name, ...loc }, weather };
+    await updateEntry(id, patch);
+    return patch;
+  } catch { return null; } // the entry is safe without it
 }
 
+export type Patch = (id: string, patch: Partial<Entry>) => void;
+type Read = { error: string | null };
+const reading = new Map<string, Promise<Read>>();
+// Diane's reply on its way to this entry, if there is one: any screen that shows the entry can wait for it.
+export const pendingRead = (id: string) => reading.get(id);
+
+const askApi = async (entry: Entry, profile: Profile | null) => {
+  const recent = await listEntries(80);
+  const said = [entry.text, ...(entry.thread ?? []).filter((t) => t.who === "you").map((t) => t.text)].join(" ");
+  return post("/api/diane", { entry, recent, profile, sky: entry.sky, tz, library: searchLocal(said) });
+};
+
 // One turn from Diane: a reply, maybe a question, and the entry's signals read from the whole exchange.
-export async function askDiane(entry: Entry, profile: Profile | null): Promise<{ entry: Entry; error: string | null }> {
+export function askDiane(entry: Entry, profile: Profile | null, onPatch: Patch): Promise<Read> {
+  const going = reading.get(entry.id); if (going) return going;
+  const p = (async () => {
+    try {
+      const { reply, asks, signals } = await askApi(entry, profile);
+      const thread = [...(entry.thread ?? []), { who: "diane" as const, text: reply, at: new Date().toISOString() }];
+      const patch = { thread, asking: !!asks, reply: entry.reply ?? reply, ...(signals ? { signals } : {}) };
+      await updateEntry(entry.id, patch);
+      onPatch(entry.id, patch);
+      return { error: null };
+    } catch (e: any) { return { error: String(e?.message ?? e) }; }
+    finally { reading.delete(entry.id); }
+  })();
+  reading.set(entry.id, p);
+  return p;
+}
+
+// Only what the patterns need from an entry, with no new message under it: after an edit, or when the first try failed.
+export async function readSignals(entry: Entry, profile: Profile | null, onPatch: Patch): Promise<boolean> {
   try {
-    const recent = await listEntries(80);
-    const said = [entry.text, ...(entry.thread ?? []).filter((t) => t.who === "you").map((t) => t.text)].join(" ");
-    const library = searchLocal(said);
-    const { reply, asks, signals } = await post("/api/diane", { entry, recent, profile, sky: entry.sky, tz, library });
-    const thread = [...(entry.thread ?? []), { who: "diane" as const, text: reply, at: new Date().toISOString() }];
-    const patch = { thread, asking: !!asks, reply: entry.reply ?? reply, ...(signals ? { signals } : {}) };
-    await updateEntry(entry.id, patch);
-    return { entry: { ...entry, ...patch }, error: null };
-  } catch (e: any) {
-    return { entry, error: e.message as string };
+    const { signals } = await askApi(entry, profile);
+    if (!signals) return true;
+    await updateEntry(entry.id, { signals }); onPatch(entry.id, { signals });
+    return true;
+  } catch { return false; }
+}
+// On opening the app: a few entries Diane never got to read, quietly. Stops at the first failure; three tries each.
+export async function catchUp(entries: Entry[], profile: Profile | null, onPatch: Patch) {
+  const tries = device.get<Record<string, number>>("tries", {});
+  const todo = entries.filter((e) => !e.signals && !reading.has(e.id) && (tries[e.id] ?? 0) < 3 && Date.now() - +new Date(e.created_at) > 2 * 60e3).slice(0, 3);
+  for (const e of todo) {
+    const ok = await readSignals(e, profile, onPatch);
+    if (!ok) return;
+    tries[e.id] = (tries[e.id] ?? 0) + 1; device.set("tries", tries);
   }
 }
 
-// Your answer to her question: saved first, then she answers back.
-export async function answer(entry: Entry, text: string, profile: Profile | null) {
+// Your answer to her question: saved first (this throws if it couldn't be), then she answers back.
+export async function answer(entry: Entry, text: string, profile: Profile | null, onPatch: Patch) {
   const thread = [...(entry.thread ?? []), { who: "you" as const, text, at: new Date().toISOString() }];
   await updateEntry(entry.id, { thread, asking: false });
-  return askDiane({ ...entry, thread, asking: false }, profile);
+  onPatch(entry.id, { thread, asking: false });
+  return askDiane({ ...entry, thread, asking: false }, profile, onPatch);
 }
 
 // "Done for now": her question stays in the entry, unanswered, and she stops waiting.
-export async function doneForNow(entry: Entry): Promise<Entry> {
+export async function doneForNow(entry: Entry, onPatch: Patch) {
   await updateEntry(entry.id, { asking: false });
-  return { ...entry, asking: false };
+  onPatch(entry.id, { asking: false });
 }
 
 // Moving an entry to another date moves its sky with it.
-export async function redate(entry: Entry, when: Date, profile: Profile | null): Promise<Entry> {
+export async function redate(entry: Entry, when: Date, profile: Profile | null): Promise<Partial<Entry>> {
   const patch = { created_at: when.toISOString(), sky: skyAt(when, profile?.chart) };
   await updateEntry(entry.id, patch);
-  return { ...entry, ...patch };
+  return patch;
 }
 
 // ---------- patterns ----------

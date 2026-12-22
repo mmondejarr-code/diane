@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Nav from "./components/Nav";
 import Sky from "./components/Sky";
 import Welcome from "./screens/Welcome";
@@ -14,8 +14,11 @@ import NewPassword from "./screens/NewPassword";
 import Lock from "./screens/Lock";
 import { lockSettings } from "./lib/lock";
 import { currentUser, getProfile, listEntries, supabase, type Entry, type Profile } from "./lib/db";
+import { catchUp, type Patch } from "./lib/compose";
+import { setDeviceUser } from "./lib/device";
 import { t } from "./lib/i18n";
 
+const byDate = (xs: Entry[]) => [...xs].sort((a, b) => b.created_at.localeCompare(a.created_at));
 const route = () => location.hash.slice(1) || "today";
 // Where the paper sheet sits over the sky: low on Today and Dreams (the mirror on its edge), up for reading, auth for the door.
 const sheetFor = (at: string) => (at === "today" || at === "dream" ? "low" : "up");
@@ -33,14 +36,20 @@ export default function App() {
   const [recovering, setRecovering] = useState(false);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [at, setAt] = useState(route());
+  const caught = useRef(false);
   const [locked, setLocked] = useState(() => !!lockSettings());
+
+  // Changes to an entry that already exists. If it was deleted meanwhile, a late reply doesn't bring it back.
+  const patch: Patch = (id, p) => setEntries((xs) => byDate(xs.map((x) => (x.id === id ? { ...x, ...p } : x))));
 
   async function load() {
     const u = await currentUser();
+    setDeviceUser(u?.id);
     setUser(u);
     if (u) {
       const [p, e] = await Promise.all([getProfile(), listEntries()]);
       setProfile(p); setEntries(e);
+      if (!caught.current) { caught.current = true; catchUp(e, p, patch); }
     }
     setReady(true);
   }
@@ -93,18 +102,18 @@ export default function App() {
   if (locked && lockSettings()) return shell("up", <Lock onOpen={() => setLocked(false)} />);
   if (!profile || editing) return shell("up", <Onboarding initial={profile} onDone={(p) => { setProfile(p); setEditing(false); location.hash = "today"; }} />);
 
-  const byDate = (xs: Entry[]) => xs.sort((a, b) => b.created_at.localeCompare(a.created_at));
   const saved = (e: Entry) => setEntries((xs) => byDate([e, ...xs.filter((x) => x.id !== e.id)]));
-  const removed = (id: string) => { setEntries((xs) => xs.filter((x) => x.id !== id)); location.hash = "entries"; };
+  const gone = (id: string) => setEntries((xs) => xs.filter((x) => x.id !== id));
+  const removed = (id: string) => { gone(id); location.hash = "entries"; };
   const open = at.startsWith("entry/") ? entries.find((e) => e.id === at.slice(6)) : undefined;
   const tab = at.startsWith("entry/") || at === "you" || at === "library" ? "entries" : at.startsWith("patterns") ? "patterns" : at;
   const me = <a className={"me" + (at === "you" || at === "library" ? " on" : "")} href={at === "you" ? "#today" : "#you"} aria-label={t("Settings", "Ajustes")}>{profile.name.trim()[0]?.toUpperCase() ?? "·"}</a>;
   return shell(sheetFor(at), (
     <>
-      {at === "today" && <Today profile={profile} entries={entries} onSaved={saved} onDeleted={(id) => setEntries((xs) => xs.filter((x) => x.id !== id))} />}
-      {at === "dream" && <Dream profile={profile} onSaved={saved} onDeleted={(id) => setEntries((xs) => xs.filter((x) => x.id !== id))} />}
+      {at === "today" && <Today profile={profile} entries={entries} onSaved={saved} onPatch={patch} onDeleted={gone} />}
+      {at === "dream" && <Dream profile={profile} entries={entries} onSaved={saved} onPatch={patch} onDeleted={gone} />}
       {at === "entries" && <Entries entries={entries} />}
-      {open && <EntryView key={open.id + open.created_at} entry={open} entries={entries} profile={profile} onChange={saved} onDelete={removed} />}
+      {open && <EntryView key={open.id} entry={open} entries={entries} profile={profile} onPatch={patch} onDelete={removed} />}
       {at.startsWith("entry/") && !open && <main className="page"><p className="sub">{t("That entry isn't here anymore.", "Esa entrada ya no está.")}</p><a className="link" href="#entries">‹ {t("Entries", "Entradas")}</a></main>}
       {at === "you" && <You profile={profile} onEditBirth={() => setEditing(true)} />}
       {at.startsWith("patterns") && <Patterns entries={entries} profile={profile} at={at} />}

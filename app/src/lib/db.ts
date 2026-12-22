@@ -111,14 +111,18 @@ export async function listEntries(limit = 200): Promise<Entry[]> {
   return data as Entry[];
 }
 
-export async function addEntry(e: Omit<Entry, "id" | "created_at">): Promise<Entry> {
+// Writes give up after 15 seconds, so a dead connection becomes a message and not a frozen screen.
+const cap = () => AbortSignal.timeout(15000);
+
+// The id is made on the device: trying again after a lost answer writes the same entry, never a second one.
+export async function addEntry(e: Omit<Entry, "created_at">): Promise<Entry> {
   if (demo) {
-    const entry = { ...e, id: crypto.randomUUID(), created_at: new Date().toISOString() };
-    ls.set("entries", [entry, ...ls.get<Entry[]>("entries", [])]);
+    const entry = { ...e, created_at: new Date().toISOString() };
+    ls.set("entries", [entry, ...ls.get<Entry[]>("entries", []).filter((x) => x.id !== e.id)]);
     return entry;
   }
   const user = await currentUser();
-  const { data, error } = await supabase!.from("entries").insert({ ...e, user_id: user!.id }).select().single();
+  const { data, error } = await supabase!.from("entries").upsert({ ...e, user_id: user!.id }).select().abortSignal(cap()).single();
   if (error) throw error;
   return data as Entry;
 }
@@ -129,13 +133,13 @@ export async function updateEntry(id: string, patch: Partial<Omit<Entry, "id">>)
       .sort((a, b) => b.created_at.localeCompare(a.created_at)));
     return;
   }
-  const { error } = await supabase!.from("entries").update(patch).eq("id", id);
+  const { error } = await supabase!.from("entries").update(patch).eq("id", id).abortSignal(cap());
   if (error) throw error;
 }
 
 export async function deleteEntry(id: string) {
   if (demo) return ls.set("entries", ls.get<Entry[]>("entries", []).filter((x) => x.id !== id));
-  const { error } = await supabase!.from("entries").delete().eq("id", id);
+  const { error } = await supabase!.from("entries").delete().eq("id", id).abortSignal(cap());
   if (error) throw error;
 }
 

@@ -15,6 +15,7 @@ export default function Onboarding({ initial, onDone }: { initial?: Profile | nu
   const [hits, setHits] = useState<Place[]>([]);
   const [chart, setChart] = useState<Chart | null>(null);
   const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState(false);
 
   useEffect(() => {
     if (place && q === place.name) return;
@@ -30,13 +31,13 @@ export default function Onboarding({ initial, onDone }: { initial?: Profile | nu
   async function submit(ev: React.FormEvent) {
     ev.preventDefault();
     if (!ready) return;
-    setSaving(true);
+    setSaving(true); setErr(false);
     const utc = zonedToUtc(date, noTime ? "12:00" : time, place!.tz!);
     const c = natalChart(utc, place!.lat, place!.lon, !noTime);
     const p: Profile = { name: name.trim(), birth_date: date, birth_time: noTime ? null : time, birth_place: place!, chart: c };
-    await saveProfile(p);
-    setChart(c);
-    setSaving(false);
+    try { await saveProfile(p); setChart(c); }
+    catch { setErr(true); }
+    finally { setSaving(false); }
   }
 
   const sun = chart?.planets.find((p) => p.name === "Sun")?.sign;
@@ -63,6 +64,7 @@ export default function Onboarding({ initial, onDone }: { initial?: Profile | nu
             <ul className="hits">{hits.map((h) => <li key={h.name + h.lat}><button type="button" onClick={() => { setPlace(h); setQ(h.name); setHits([]); }}>{h.name}</button></li>)}</ul>
           )}
           {missing && <p className="fine">{missing}</p>}
+          {err && <p className="err" role="alert">{t("It didn't save. Try again.", "No se guardó, inténtalo otra vez.")}</p>}
           <button className="btn" disabled={!ready || saving}>{saving ? t("Drawing your sky…", "Dibujando tu cielo…") : t("Draw my chart", "Dibuja mi carta")}</button>
           <p className="fine">{t("Your birth data is private to you and used only to read your chart.", "Tus datos de nacimiento son solo tuyos y se usan únicamente para leer tu carta.")}</p>
         </form>

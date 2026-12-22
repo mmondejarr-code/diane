@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { joinPieces } from "./unglue";
+import { device } from "./device";
 
 // Browser speech-to-text where it exists (Safari, Chrome). Elsewhere the keyboard's own mic does the job.
 const SR: any = typeof window !== "undefined" && ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
@@ -46,16 +47,22 @@ async function wake() { wanted = true; try { lock = await (navigator as any).wak
 function sleep() { wanted = false; lock?.release?.(); lock = null; }
 if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (wanted && !document.hidden) wake(); });
 
-export function useVoice() {
+// Dictated or typed text. With a `draft` key it is kept on this device as it changes, until it is saved or thrown away.
+export function useVoice(draft?: string) {
   const [listening, setListening] = useState(false);
-  const [text, setTextState] = useState("");
+  const [settling, setSettling] = useState(false); // stopped, but the recognizer still owes its last words
+  const [text, setTextState] = useState(() => (draft ? device.get("draft:" + draft, "") : ""));
   const rec = useRef<any>(null);
-  const latest = useRef("");   // the text so far, for picking up again after Safari stops on its own
+  const latest = useRef(text);   // the text so far, for picking up again after Safari stops on its own
   const want = useRef(false);  // true from your tap on the mirror until you stop
   const tries = useRef(0);
-  const setText = (v: string) => { latest.current = v; setTextState(v); };
+  const setText = (v: string) => {
+    latest.current = v; setTextState(v);
+    if (draft) { if (v.trim()) device.set("draft:" + draft, v); else device.del("draft:" + draft); }
+  };
+  const settled = useRef<{ promise: Promise<void>; done: () => void } | null>(null);
 
-  useEffect(() => () => { want.current = false; rec.current?.abort(); stopMeter(); sleep(); }, []);
+  useEffect(() => () => { want.current = false; const r = rec.current; rec.current = null; r?.abort(); stopMeter(); sleep(); }, []);
 
   function finish() { want.current = false; stopMeter(); sleep(); setListening(false); }
 
@@ -64,6 +71,7 @@ export function useVoice() {
     r.lang = voiceLang(); r.continuous = true; r.interimResults = true;
     const base = latest.current ? latest.current.replace(/\s+$/, "") + " " : "";
     r.onresult = (ev: any) => {
+      if (rec.current !== r) return; // already saved, thrown away, or replaced
       tries.current = 0;
       const parts: string[] = [];
       for (let i = 0; i < ev.results.length; i++) parts.push(ev.results[i][0].transcript);
@@ -72,22 +80,38 @@ export function useVoice() {
     r.onstart = () => { if (!meter) startMeter(); wake(); };
     // Safari ends listening after a pause or a hiccup. While you haven't stopped, start again, keeping what was said.
     r.onend = () => {
+      if (rec.current !== r) return;
       if (want.current && !document.hidden && tries.current < 8) { tries.current++; try { listen(); return; } catch { /* fall through */ } }
-      finish();
+      finish(); settled.current?.done();
     };
     r.onerror = (ev: any) => {
       if (ev?.error === "audio-capture" && localStorage.getItem("diane:meter") !== "off") localStorage.setItem("diane:meter", "off");
       if (ev?.error === "not-allowed" || ev?.error === "service-not-allowed") want.current = false;
     };
-    r.start(); rec.current = r;
+    rec.current = r; r.start();
   }
 
   function start() {
     if (!SR) return false;
+    if (settled.current) return true; // a moment: the last words are still arriving
     want.current = true; tries.current = 0;
-    listen(); setListening(true);
+    try { listen(); } catch { want.current = false; rec.current = null; return false; }
+    setListening(true);
     return true;
   }
-  function stop() { want.current = false; rec.current?.stop(); finish(); }
-  return { listening, text, setText, start, stop };
+  // The recognizer hands over the last words after it is told to stop: wait for its end, but never more than 1.5 s.
+  function stop(): Promise<void> {
+    if (settled.current) return settled.current.promise;
+    if (!rec.current || !want.current) return Promise.resolve();
+    let done = () => {};
+    const promise = new Promise<void>((ok) => { done = () => { clearTimeout(cap); settled.current = null; setSettling(false); ok(); }; });
+    const cap = setTimeout(() => { rec.current = null; settled.current?.done(); }, 1500);
+    settled.current = { promise, done }; setSettling(true);
+    want.current = false; rec.current.stop(); finish();
+    return promise;
+  }
+  // The whole text, last words included.
+  async function complete() { await stop(); return latest.current; }
+  function reset() { rec.current = null; setText(""); }
+  return { listening, settling, text, setText, start, stop, complete, reset };
 }

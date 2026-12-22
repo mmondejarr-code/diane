@@ -3,7 +3,7 @@ import Moon from "../components/Moon";
 import Thread from "../components/Thread";
 import { unglue } from "../lib/unglue";
 import { deleteEntry, updateEntry, type Entry, type Profile } from "../lib/db";
-import { redate } from "../lib/compose";
+import { readSignals, redate, type Patch } from "../lib/compose";
 import { transitsTo } from "../lib/sky";
 import { PHASE_INVITES, ASPECT_MEANS } from "../lib/tradition";
 import { aspect, locale, phase, planet, sign, t, ui } from "../lib/i18n";
@@ -25,13 +25,15 @@ const local = (iso: string) => { const d = new Date(iso); d.setMinutes(d.getMinu
 const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 // One entry, with its sky in detail: the fact, what tradition says (labeled), and what this person's record shows.
-export default function EntryView({ entry, entries, profile, onChange, onDelete }: {
-  entry: Entry; entries: Entry[]; profile: Profile | null; onChange: (e: Entry) => void; onDelete: (id: string) => void;
+export default function EntryView({ entry, entries, profile, onPatch, onDelete }: {
+  entry: Entry; entries: Entry[]; profile: Profile | null; onPatch: Patch; onDelete: (id: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(unglue(entry.text));
   const [when, setWhen] = useState(local(entry.created_at));
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const edit = () => { setText(unglue(entry.text)); setWhen(local(entry.created_at)); setErr(null); setEditing(true); };
   const s = entry.sky;
   const at = new Date(entry.created_at);
   const transits = profile ? transitsTo(profile.chart, at) : s.transits ?? [];
@@ -47,16 +49,22 @@ export default function EntryView({ entry, entries, profile, onChange, onDelete 
   } else record += t(" Too few to compare yet.", " Todavía son muy pocas para comparar.");
 
   async function save() {
-    setBusy(true);
-    let next = entry;
-    if (text.trim() && text !== entry.text) { await updateEntry(entry.id, { text: text.trim() }); next = { ...next, text: text.trim() }; }
-    if (when !== local(entry.created_at)) next = await redate(next, new Date(when), profile);
-    onChange(next); setEditing(false); setBusy(false);
+    const words = text.trim(), date = new Date(when);
+    if (!words) return setErr(t("An entry needs at least a word. To remove it, delete it.", "Una entrada necesita al menos una palabra. Si quieres quitarla, bórrala."));
+    if (Number.isNaN(+date)) return setErr(t("That date isn't complete.", "A esa fecha le falta algo."));
+    setBusy(true); setErr(null);
+    try {
+      // New words mean new signals: the old ones are cleared, and Diane reads the entry again without adding a message.
+      if (words !== unglue(entry.text)) { const p = { text: words, signals: null }; await updateEntry(entry.id, p); onPatch(entry.id, p); readSignals({ ...entry, ...p }, profile, onPatch); }
+      if (when !== local(entry.created_at)) onPatch(entry.id, await redate(entry, date, profile));
+      setEditing(false);
+    } catch { setErr(t("It didn't save. Try again.", "No se guardó, inténtalo otra vez.")); }
+    finally { setBusy(false); }
   }
 
   async function remove() {
     if (!confirm(t("Delete this entry? This can't be undone.", "¿Borrar esta entrada? No se puede deshacer."))) return;
-    await deleteEntry(entry.id); onDelete(entry.id);
+    try { await deleteEntry(entry.id); onDelete(entry.id); } catch { alert(t("It didn't delete. Try again.", "No se borró, inténtalo otra vez.")); }
   }
 
   return (
@@ -69,12 +77,13 @@ export default function EntryView({ entry, entries, profile, onChange, onDelete 
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} />
           <label>{t("Date and time", "Fecha y hora")}<input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></label>
           <p className="fine">{t("Changing the date moves the entry's sky with it.", "Si cambias la fecha, el cielo de la entrada se mueve con ella.")}</p>
-          <div className="row"><button className="btn" onClick={save} disabled={busy}>{t("Save", "Guardar")}</button><button className="link" onClick={() => { setEditing(false); setText(unglue(entry.text)); setWhen(local(entry.created_at)); }}>{t("Cancel", "Cancelar")}</button></div>
+          {err && <p className="err" role="alert">{err}</p>}
+          <div className="row"><button className="btn" onClick={save} disabled={busy}>{busy ? t("Saving…", "Guardando…") : t("Save", "Guardar")}</button><button className="link" onClick={() => setEditing(false)}>{t("Cancel", "Cancelar")}</button></div>
         </div>
       ) : (
         <p className="text big">{unglue(entry.text)}</p>
       )}
-      <Thread entry={entry} profile={profile} onChange={onChange} />
+      <Thread entry={entry} profile={profile} onPatch={onPatch} />
 
       <section className="block night">
         <h3>{t("The sky", "El cielo")}</h3>
@@ -98,7 +107,7 @@ export default function EntryView({ entry, entries, profile, onChange, onDelete 
         </section>
       )}
 
-      {!editing && <div className="row foot"><button className="link" onClick={() => setEditing(true)}>{t("Edit", "Editar")}</button><button className="link danger" onClick={remove}>{t("Delete", "Borrar")}</button></div>}
+      {!editing && <div className="row foot"><button className="link" onClick={edit}>{t("Edit", "Editar")}</button><button className="link danger" onClick={remove}>{t("Delete", "Borrar")}</button></div>}
     </main>
   );
 }
