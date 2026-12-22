@@ -1,6 +1,5 @@
-import * as AE from "astronomy-engine";
-// On Vercel's servers this library arrives wrapped (its functions sit under .default); in the browser it doesn't. Use whichever has them.
-const A: typeof AE = (AE as any).MoonPhase ? AE : (AE as any).default;
+// Astronomy Engine 2.1.19 (MIT, Don Cross), kept in our own code: on Vercel the npm package loaded empty.
+import * as A from "./vendor/astronomy.js";
 
 export const SIGNS = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"];
 export const signOf = (lon: number) => SIGNS[Math.floor((((lon % 360) + 360) % 360) / 30)];

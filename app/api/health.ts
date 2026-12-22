@@ -4,7 +4,7 @@ export async function GET(req: Request) {
   const tries: [string, () => Promise<unknown>][] = [
     ["zod", () => import("zod")],
     ["anthropic", () => import("@anthropic-ai/sdk")],
-    ["astronomy", () => import("astronomy-engine")],
+    ["astronomy", () => import("../src/lib/vendor/astronomy.js")],
     ["character", () => import("./_character.js")],
     ["shared", () => import("./_shared.js")],
     ["sky", () => import("../src/lib/sky.js")],
