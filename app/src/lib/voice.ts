@@ -37,33 +37,54 @@ async function startMeter() {
 }
 function stopMeter() { meter?.stop(); meter = null; }
 
+// Keep the screen awake while listening: when the phone dims and locks, Safari stops the microphone.
+let lock: any = null, wanted = false;
+async function wake() { wanted = true; try { lock = await (navigator as any).wakeLock?.request("screen"); } catch { /* not allowed here */ } }
+function sleep() { wanted = false; lock?.release?.(); lock = null; }
+if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (wanted && !document.hidden) wake(); });
+
 export function useVoice() {
   const [listening, setListening] = useState(false);
-  const [text, setText] = useState("");
+  const [text, setTextState] = useState("");
   const rec = useRef<any>(null);
-  const base = useRef("");
+  const latest = useRef("");   // the text so far, for picking up again after Safari stops on its own
+  const want = useRef(false);  // true from your tap on the mirror until you stop
+  const tries = useRef(0);
+  const setText = (v: string) => { latest.current = v; setTextState(v); };
 
-  useEffect(() => () => { rec.current?.abort(); stopMeter(); }, []);
+  useEffect(() => () => { want.current = false; rec.current?.abort(); stopMeter(); sleep(); }, []);
+
+  function finish() { want.current = false; stopMeter(); sleep(); setListening(false); }
+
+  function listen() {
+    const r = new SR();
+    r.lang = voiceLang(); r.continuous = true; r.interimResults = true;
+    const base = latest.current ? latest.current.replace(/\s+$/, "") + " " : "";
+    r.onresult = (ev: any) => {
+      tries.current = 0;
+      let s = "";
+      for (let i = 0; i < ev.results.length; i++) s += ev.results[i][0].transcript;
+      setText(base + s);
+    };
+    r.onstart = () => { if (!meter) startMeter(); wake(); };
+    // Safari ends listening after a pause or a hiccup. While you haven't stopped, start again, keeping what was said.
+    r.onend = () => {
+      if (want.current && !document.hidden && tries.current < 8) { tries.current++; try { listen(); return; } catch { /* fall through */ } }
+      finish();
+    };
+    r.onerror = (ev: any) => {
+      if (ev?.error === "audio-capture" && localStorage.getItem("diane:meter") !== "off") localStorage.setItem("diane:meter", "off");
+      if (ev?.error === "not-allowed" || ev?.error === "service-not-allowed") want.current = false;
+    };
+    r.start(); rec.current = r;
+  }
 
   function start() {
     if (!SR) return false;
-    const r = new SR();
-    r.lang = voiceLang(); r.continuous = true; r.interimResults = true;
-    base.current = text ? text + " " : "";
-    r.onresult = (ev: any) => {
-      let s = "";
-      for (let i = 0; i < ev.results.length; i++) s += ev.results[i][0].transcript;
-      setText(base.current + s);
-    };
-    r.onstart = () => { startMeter(); };
-    r.onend = () => { stopMeter(); setListening(false); };
-    r.onerror = (ev: any) => {
-      stopMeter(); setListening(false);
-      if (ev?.error === "audio-capture" && localStorage.getItem("diane:meter") !== "off") localStorage.setItem("diane:meter", "off");
-    };
-    r.start(); rec.current = r; setListening(true);
+    want.current = true; tries.current = 0;
+    listen(); setListening(true);
     return true;
   }
-  function stop() { rec.current?.stop(); stopMeter(); setListening(false); }
+  function stop() { want.current = false; rec.current?.stop(); finish(); }
   return { listening, text, setText, start, stop };
 }

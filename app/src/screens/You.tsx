@@ -4,8 +4,10 @@ import { faceIdAvailable, lockOff, lockSettings, setLock } from "../lib/lock";
 import { deleteEverything, exportAll, signOut, type Profile } from "../lib/db";
 import { SIGNS } from "../lib/sky";
 import { locale, setUi, sign as signName, t, ui } from "../lib/i18n";
+import { setTheme, theme, type Theme } from "../lib/theme";
 
 export default function You({ profile, onEditBirth }: { profile: Profile; onEditBirth: () => void }) {
+  const [look, setLook] = useState<Theme>(theme());
   const [err, setErr] = useState<string | null>(null);
   const [admin, setAdmin] = useState(false);
   useEffect(() => { isAdmin().then(setAdmin); faceIdAvailable().then(setFace); }, []);
@@ -72,6 +74,14 @@ export default function You({ profile, onEditBirth }: { profile: Profile; onEdit
             <span className={ui === "en" ? "on" : ""}>English</span><span className={ui === "es" ? "on" : ""}>Español</span>
           </button>
           <span className="fine">Language / Idioma</span>
+        </li>
+        <li>
+          <div className="lang" role="group" style={{ justifySelf: "start", margin: "6px 0" }} aria-label={t("Screen", "Pantalla")}>
+            {([["auto", t("Auto", "Auto")], ["light", t("Light", "Claro")], ["dark", t("Dark", "Oscuro")]] as [Theme, string][]).map(([k, label]) => (
+              <span key={k} role="button" tabIndex={0} className={look === k ? "on" : ""} onClick={() => { setTheme(k); setLook(k); }}>{label}</span>
+            ))}
+          </div>
+          <span className="fine">{t("Auto goes dark from 8 pm to 7 am.", "Auto se oscurece de 8 pm a 7 am.")}</span>
         </li>
         <li><button className="link danger" onClick={wipe}>{t("Delete my account and everything in it", "Borrar mi cuenta y todo lo que tiene")}</button></li>
       </ul>
