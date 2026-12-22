@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Sky, Chart } from "./sky";
 import { t } from "./i18n";
+import { clearDevice, device } from "./device";
 
 // Supabase's sign-in errors, in the app's words (others pass through as they come).
 const AUTH_ES: Record<string, string> = {
@@ -83,9 +84,13 @@ export async function signInWithEmail(email: string, password: string, create: b
   return { error: authError(r.error?.message), confirm: create && !r.error && !r.data.session };
 }
 
+// Something written and not saved yet, which signing out would take with it.
+export const unsaved = () => device.keys().some((k) => k.startsWith("draft:"));
+
 export async function signOut() {
   if (demo) localStorage.removeItem("diane:user");
   else await supabase!.auth.signOut();
+  clearDevice();
 }
 
 export async function accessToken(): Promise<string | null> {
@@ -155,9 +160,9 @@ export async function exportAll() {
 // Deletes the account and everything in it. With Supabase this goes through the server, which holds the admin key.
 export async function deleteEverything(): Promise<string | null> {
   if (demo) { Object.keys(localStorage).filter((k) => k.startsWith("diane:")).forEach((k) => localStorage.removeItem(k)); return null; }
-  const r = await fetch("/api/delete-account", { method: "POST", headers: { authorization: `Bearer ${await accessToken()}` } });
-  if (!r.ok) return (await r.json().catch(() => ({}))).error ?? t("Couldn't delete right now.", "Ahorita no se pudo borrar.");
-  await supabase!.auth.signOut();
+  const r = await fetch("/api/delete-account", { method: "POST", headers: { authorization: `Bearer ${await accessToken()}` } }).catch(() => null);
+  if (!r?.ok) return t("Couldn't delete right now. Nothing was removed.", "Ahorita no se pudo borrar. No se quitó nada.");
+  await signOut();
   return null;
 }
 

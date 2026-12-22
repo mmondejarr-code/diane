@@ -4,7 +4,7 @@ import Mirror from "./Mirror";
 import Thread from "./Thread";
 import LangSwitch from "./LangSwitch";
 import { useVoice, canListen } from "../lib/voice";
-import { addWhere, askDiane, saveEntry, type Patch } from "../lib/compose";
+import { addWhere, askDiane, forgetFrom, saveEntry, type Patch } from "../lib/compose";
 import { deleteEntry, type Entry, type Profile } from "../lib/db";
 import { t } from "../lib/i18n";
 
@@ -29,7 +29,7 @@ export default function Capture({ kind, profile, entries, onSaved, onPatch, onDe
   }
   async function removeSaved() {
     if (!last || !confirm(t("Delete this entry? This can't be undone.", "¿Borrar esta entrada? No se puede deshacer."))) return;
-    try { await deleteEntry(last.id); onDeleted(last.id); setLastId(null); }
+    try { await deleteEntry(last.id); forgetFrom(last.id, last.created_at); onDeleted(last.id); setLastId(null); }
     catch { alert(t("It didn't delete. Try again.", "No se borró, inténtalo otra vez.")); }
   }
 

@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { z } from "zod";
 
 // Made on first use, not at load: a missing key then gives a clear message instead of a crashed function.
 let made: Anthropic | null = null;
@@ -8,27 +9,79 @@ export const MODEL = "claude-opus-5-5";
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
-// With Supabase configured, only signed-in users may call the model. Without it (demo), anyone local can.
-export const missingKey = () =>
-  process.env.ANTHROPIC_API_KEY ? null : json({ error: "No Claude API key is set on the server yet." }, 503);
-
-export async function authorized(req: Request): Promise<boolean> {
-  const url = process.env.SUPABASE_URL, anon = process.env.SUPABASE_ANON_KEY;
-  if (!url || !anon) return true;
-  const token = req.headers.get("authorization")?.replace(/^Bearer /, "");
-  if (!token) return false;
-  const r = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anon, authorization: `Bearer ${token}` } });
-  return r.ok;
+// Every failure goes to the log in full and to the app as a code or a plain line: never the provider's own words.
+export function failed(e: unknown, what?: string) {
+  console.error(e);
+  return json(what ? { error: what } : { error: "I lost the thread. Give me a minute.", code: "server" }, 502);
 }
 
-export interface EntryIn {
-  id: string; created_at: string; kind: string; text: string;
-  sky?: { phase?: string; moonSign?: string; sunSign?: string; retrograde?: string[] };
-  place?: { name?: string } | null; weather?: { tempC?: number; label?: string } | null;
-  reply?: string | null;
-  thread?: { who: "diane" | "you"; text: string }[];
-  signals?: { mood: number; energy: number; themes: string[]; people: string[]; places: string[]; body: string[]; symbols: string[] } | null;
+const MAX_BODY = 1_000_000;   // characters; the longest honest request is well under this
+const PER_HOUR = 120;         // calls per person: a long evening of talking fits several times over
+
+// Calls are counted in the database (supabase/migrations/…_rate_limit.sql). Until that has been run, or if it fails,
+// each server instance counts on its own: weaker, but never open.
+const seen = new Map<string, { hour: number; n: number }>();
+async function withinLimit(id: string): Promise<boolean> {
+  const { url, svc } = SB();
+  if (url && svc) {
+    try { return (await admin("rpc/take_call", { method: "POST", body: JSON.stringify({ who: id, cap: PER_HOUR }) })) !== false; } catch { /* count here */ }
+  }
+  const hour = Math.floor(Date.now() / 3600e3), c = seen.get(id);
+  if (!c || c.hour !== hour) { if (seen.size > 5000) seen.clear(); seen.set(id, { hour, n: 1 }); return true; }
+  return ++c.n <= PER_HOUR;
 }
+
+// The door every Claude function shares: a key, a signed-in person, a reasonable size and a reasonable pace.
+// Without Supabase settings only a developer's own machine gets through; a deployment missing them stays shut.
+export async function enter(req: Request): Promise<{ body: any; no?: undefined } | { no: Response; body?: undefined }> {
+  if (!process.env.ANTHROPIC_API_KEY) { console.error("ANTHROPIC_API_KEY is not set"); return { no: json({ error: "Diane isn't connected yet.", code: "server" }, 503) }; }
+  const { url, anon } = SB();
+  const deployed = (!!process.env.VERCEL && process.env.VERCEL_ENV !== "development") || process.env.NODE_ENV === "production";
+  let who = "local";
+  if (url && anon) {
+    const me = await userOf(req);
+    if (!me) return { no: json({ error: "Sign in first.", code: "signin" }, 401) };
+    who = me.id;
+  } else if (deployed) { console.error("SUPABASE_URL and SUPABASE_ANON_KEY are not set"); return { no: json({ error: "Diane isn't connected yet.", code: "server" }, 503) }; }
+  const big = { no: json({ error: "Too much at once.", code: "size" }, 413) };
+  if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY * 2) return big;
+  const raw = await req.text();
+  if (raw.length > MAX_BODY) return big;
+  let body: unknown; try { body = JSON.parse(raw); } catch { body = null; }
+  if (!body || typeof body !== "object") return { no: json({ error: "I couldn't read that.", code: "bad" }, 400) };
+  if (!(await withinLimit(who))) return { no: json({ error: "Too many calls this hour.", code: "limit" }, 429) };
+  return { body };
+}
+
+// What an entry may bring. Anything longer is cut, anything else is left out, and a malformed one is dropped.
+const words = (max: number) => z.string().transform((s) => s.slice(0, max));
+const tags = z.array(words(80)).catch([]).transform((xs) => xs.slice(0, 20));
+const num = z.number().catch(0);
+const EntryShape = z.object({
+  id: words(64), created_at: z.string().max(40).refine((s) => !Number.isNaN(Date.parse(s))), kind: words(10), text: words(24000),
+  sky: z.object({ phase: words(40).optional(), moonSign: words(20).optional(), sunSign: words(20).optional(), retrograde: tags.optional() }).optional().catch(undefined),
+  place: z.object({ name: words(120).optional() }).nullish().catch(null),
+  weather: z.object({ tempC: z.number().optional(), label: words(40).optional() }).nullish().catch(null),
+  reply: words(4000).nullish().catch(null),
+  thread: z.array(z.object({ who: z.enum(["diane", "you"]), text: words(8000) })).catch([]).transform((xs) => xs.slice(0, 20)).optional(),
+  signals: z.object({ mood: num, energy: num, themes: tags, people: tags, places: tags, body: tags, symbols: tags }).nullish().catch(null),
+});
+export type EntryIn = z.infer<typeof EntryShape>;
+export const entryIn = (x: unknown): EntryIn | null => { const r = EntryShape.safeParse(x); return r.success ? r.data : null; };
+// Entries that come as background are cut shorter than the one being answered.
+export const entriesIn = (xs: unknown, max: number): EntryIn[] => (Array.isArray(xs) ? xs.slice(0, max).map(entryIn).filter((e): e is EntryIn => !!e).map((e) => ({ ...e, text: e.text.slice(0, 6000) })) : []);
+export const clip = (s: unknown, max: number) => (typeof s === "string" ? s.slice(0, max) : "");
+export const list = (xs: unknown, max: number): any[] => (Array.isArray(xs) ? xs.slice(0, max) : []);
+export const zone = (tz: unknown) => { try { new Intl.DateTimeFormat("en-US", { timeZone: tz as string }); return tz as string | undefined; } catch { return undefined; } };
+// The person's own details, with nothing in them that could run long.
+export const profileIn = (p: any) => (p && typeof p === "object" ? { ...p, name: clip(p.name, 80), birth_date: clip(p.birth_date, 10), birth_time: clip(p.birth_time, 8) || null, birth_place: { ...p.birth_place, name: clip(p.birth_place?.name, 120) } } : null);
+// The sky as the app computed it, field by field.
+export const skyIn = (s: any) => (s && typeof s === "object" ? {
+  phase: clip(s.phase, 40), illumination: Number(s.illumination) || 0, moonSign: clip(s.moonSign, 20), sunSign: clip(s.sunSign, 20), nextFull: clip(s.nextFull, 30), nextNew: clip(s.nextNew, 30),
+  retrograde: list(s.retrograde, 5).map((x) => clip(x, 20)), eclipse: clip(s.eclipse, 80),
+  transits: list(s.transits, 8).map((x) => ({ planet: clip(x?.planet, 20), aspect: clip(x?.aspect, 20), natal: clip(x?.natal, 20), orb: Number(x?.orb) || 0 })),
+} : null);
+export const spanish = (lang: unknown) => /^(es|spanish)/i.test(String(lang ?? ""));
 
 const when = (iso: string, tz?: string) =>
   new Date(iso).toLocaleString("en-US", { timeZone: tz, weekday: "short", year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -50,7 +103,8 @@ export function textOf(msg: Anthropic.Beta.BetaMessage): string {
 }
 
 // ---------- admin and the library ----------
-const SB = () => ({ url: process.env.SUPABASE_URL, anon: process.env.SUPABASE_ANON_KEY, svc: process.env.SUPABASE_SERVICE_ROLE_KEY });
+// The URL and the anon key are public and also set for the browser, so either name will do.
+export const SB = () => ({ url: process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL, anon: process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY, svc: process.env.SUPABASE_SERVICE_ROLE_KEY });
 
 export async function userOf(req: Request): Promise<{ id: string; email?: string } | null> {
   const { url, anon } = SB();
@@ -115,6 +169,3 @@ export async function englishTerms(text: string): Promise<string[]> {
     return Array.isArray(terms) ? terms.filter((s: unknown) => typeof s === "string").slice(0, 10) : [];
   } catch { return []; }
 }
-
-// A short, safe reason to show when a call fails (status and the API's own message; never a key).
-export const why = (e: any) => [e?.status, e?.error?.error?.message ?? e?.message].filter(Boolean).join(" ").slice(0, 160);

@@ -1,8 +1,8 @@
-import { json, isAdmin, admin, why } from "./_shared.js";
+import { json, isAdmin, admin, failed } from "./_shared.js";
 
 // Diane's library, admin only. Text is extracted on the admin's device; the server stores passages.
 // Any error, anywhere in the handler, comes back as a readable message instead of a bare 500.
-export const POST = (req: Request) => handle(req).catch((e) => { console.error(e); return json({ error: `Diane hit a server error (${why(e)})` }, 500); });
+export const POST = (req: Request) => handle(req).catch((e) => failed(e));
 
 async function handle(req: Request) {
   const body = (await req.json().catch(() => ({}))) as any;
@@ -32,6 +32,6 @@ async function handle(req: Request) {
         return json({ error: "Unknown action." }, 400);
     }
   } catch (e: any) {
-    return json({ error: e.message ?? "The library couldn't do that." }, 502);
+    return failed(e, "The library couldn't do that. The reason is in the server's log.");
   }
 }

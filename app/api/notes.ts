@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CHARACTER } from "./_character.js";
-import { client, MODEL, json, authorized, missingKey, line, textOf, why, type EntryIn } from "./_shared.js";
+import { client, MODEL, json, enter, failed, line, textOf, clip, entriesIn, list, zone, type EntryIn } from "./_shared.js";
 
 // Two small things Diane writes on her own:
 // - "moons": one sentence for each finished lunar chapter in Entries (kept on the device; a past moon never changes).
@@ -22,17 +22,12 @@ const moonsSchema = { type: "object", additionalProperties: false, required: ["m
 const noteSchema = { type: "object", additionalProperties: false, required: ["note"], properties: { note: { type: "string" } } };
 
 export const config = { maxDuration: 60 };
-export const POST = (req: Request) => handle(req).catch((e) => { console.error(e); return json({ error: `Diane hit a server error (${why(e)})` }, 500); });
+export const POST = (req: Request) => handle(req).catch((e) => failed(e));
 
 async function handle(req: Request) {
-  const noKey = missingKey(); if (noKey) return noKey;
-  if (!(await authorized(req))) return json({ error: "Sign in first." }, 401);
-  const body = (await req.json()) as {
-    task: "moons" | "note"; tz?: string; lang?: string;
-    moons?: { key: string; title: string; entries: EntryIn[] }[];
-    entries?: EntryIn[]; findings?: string[]; last?: string; name?: string;
-  };
-  const lang = body.lang ? `\n\nWrite in this language: ${body.lang}.` : "";
+  const { body, no } = await enter(req); if (no) return no;
+  const tz = zone(body.tz);
+  const lang = body.lang ? `\n\nWrite in this language: ${clip(body.lang, 20)}.` : "";
   const ask = async (task: string, schema: { [key: string]: unknown }, content: string, effort: "low" | "medium") => {
     const msg = await client.beta.messages.create({
       model: MODEL, max_tokens: 6000, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
@@ -45,28 +40,25 @@ async function handle(req: Request) {
 
   try {
     if (body.task === "moons") {
-      const moons = (body.moons ?? []).slice(0, 8);
+      const moons = list(body.moons, 8).map((m) => ({ key: clip(m?.key, 40), title: clip(m?.title, 80), entries: entriesIn(m?.entries, 20) as EntryIn[] }));
       if (!moons.length) return json({ moons: [] });
-      const content = moons.map((m) => `### ${m.key} — ${m.title}\n` + m.entries.slice(0, 20).map((e) => line(e, body.tz)).join("\n")).join("\n\n");
+      const content = moons.map((m) => `### ${m.key} — ${m.title}\n` + m.entries.map((e) => line(e, tz)).join("\n")).join("\n\n");
       const parsed = Moons.safeParse(JSON.parse(await ask(MOONS, moonsSchema, content, "low")));
       const keys = new Set(moons.map((m) => m.key));
       return json({ moons: parsed.success ? parsed.data.moons.filter((m) => keys.has(m.key) && m.line.trim()) : [] });
     }
     if (body.task === "note") {
-      const entries = (body.entries ?? []).slice(0, 40);
+      const entries = entriesIn(body.entries, 40);
       if (entries.length < 5) return json({ note: "" });
       const content = [
-        body.name ? `The user's name: ${body.name}.` : "",
-        body.findings?.length ? "What the app's counting found:\n" + body.findings.map((f) => "- " + f).join("\n") : "",
-        body.last ? `Your previous note: "${body.last}"` : "",
-        "Recent entries, newest first:", entries.map((e) => line(e, body.tz)).join("\n\n"),
+        body.name ? `The user's name: ${clip(body.name, 80)}.` : "",
+        list(body.findings, 8).length ? "What the app's counting found:\n" + list(body.findings, 8).map((f) => "- " + clip(f, 400)).join("\n") : "",
+        body.last ? `Your previous note: "${clip(body.last, 1000)}"` : "",
+        "Recent entries, newest first:", entries.map((e) => line(e, tz)).join("\n\n"),
       ].filter(Boolean).join("\n\n");
       const parsed = Note.safeParse(JSON.parse(await ask(NOTE, noteSchema, content, "medium")));
       return json({ note: parsed.success ? parsed.data.note.trim() : "" });
     }
     return json({ error: "Unknown task." }, 400);
-  } catch (e: any) {
-    console.error(e);
-    return json({ error: e?.status === 401 ? "The Claude API key is missing or wrong." : `Diane couldn't write just now. (${why(e)})` }, 502);
-  }
+  } catch (e) { return failed(e); }
 }

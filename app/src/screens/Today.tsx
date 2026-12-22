@@ -74,8 +74,7 @@ export default function Today({ profile, entries, onSaved, onPatch, onDeleted, n
   const [note, setNote] = useState<string | null>(currentNote());
   useEffect(() => {
     if (!profile) return;
-    const f = findPatterns(entries, profile.chart);
-    const finds = [...f.waking, ...f.dream, ...f.bridge].flatMap((p) => p.findings.filter((x) => x.strength >= 2).map((x) => `${p.shown}: ${x.text} (${strengthWord(x.strength)})`)).slice(0, 6);
+    const finds = () => { const f = findPatterns(entries, profile.chart); return [...f.waking, ...f.dream, ...f.bridge].flatMap((p) => p.findings.filter((x) => x.strength >= 2).map((x) => `${p.shown}: ${x.text} (${strengthWord(x.strength)})`)).slice(0, 6); };
     maybeNote(entries, finds, profile.name.trim().split(/\s+/)[0]).then(setNote).catch(() => {});
   }, [entries.length]); // eslint-disable-line react-hooks/exhaustive-deps
   return (

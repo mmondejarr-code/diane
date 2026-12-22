@@ -3,7 +3,7 @@ import Moon from "../components/Moon";
 import Thread from "../components/Thread";
 import { unglue } from "../lib/unglue";
 import { deleteEntry, updateEntry, type Entry, type Profile } from "../lib/db";
-import { readSignals, redate, type Patch } from "../lib/compose";
+import { forgetFrom, readSignals, redate, type Patch } from "../lib/compose";
 import { transitsTo } from "../lib/sky";
 import { PHASE_INVITES, ASPECT_MEANS } from "../lib/tradition";
 import { aspect, locale, phase, planet, sign, t, ui } from "../lib/i18n";
@@ -55,8 +55,8 @@ export default function EntryView({ entry, entries, profile, onPatch, onDelete }
     setBusy(true); setErr(null);
     try {
       // New words mean new signals: the old ones are cleared, and Diane reads the entry again without adding a message.
-      if (words !== unglue(entry.text)) { const p = { text: words, signals: null }; await updateEntry(entry.id, p); onPatch(entry.id, p); readSignals({ ...entry, ...p }, profile, onPatch); }
-      if (when !== local(entry.created_at)) onPatch(entry.id, await redate(entry, date, profile));
+      if (words !== unglue(entry.text)) { const p = { text: words, signals: null }; await updateEntry(entry.id, p); forgetFrom(entry.id, entry.created_at); onPatch(entry.id, p); readSignals({ ...entry, ...p }, profile, onPatch); }
+      if (when !== local(entry.created_at)) { onPatch(entry.id, await redate(entry, date, profile)); forgetFrom(entry.id, entry.created_at, date.toISOString()); }
       setEditing(false);
     } catch { setErr(t("It didn't save. Try again.", "No se guardó, inténtalo otra vez.")); }
     finally { setBusy(false); }
@@ -64,7 +64,7 @@ export default function EntryView({ entry, entries, profile, onPatch, onDelete }
 
   async function remove() {
     if (!confirm(t("Delete this entry? This can't be undone.", "¿Borrar esta entrada? No se puede deshacer."))) return;
-    try { await deleteEntry(entry.id); onDelete(entry.id); } catch { alert(t("It didn't delete. Try again.", "No se borró, inténtalo otra vez.")); }
+    try { await deleteEntry(entry.id); forgetFrom(entry.id, entry.created_at); onDelete(entry.id); } catch { alert(t("It didn't delete. Try again.", "No se borró, inténtalo otra vez.")); }
   }
 
   return (

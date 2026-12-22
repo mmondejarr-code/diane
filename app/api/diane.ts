@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CHARACTER } from "./_character.js";
 import { chartContext } from "../src/lib/sky.js";
-import { client, MODEL, json, authorized, missingKey, line, textOf, why, searchLibrary, englishTerms, type EntryIn, type Passage } from "./_shared.js";
+import { SB, client, MODEL, json, enter, failed, line, textOf, clip, entriesIn, entryIn, list, profileIn, searchLibrary, skyIn, englishTerms, spanish, zone, type Passage } from "./_shared.js";
 
 const RULES = `
 ## In the app
@@ -45,7 +45,7 @@ const Signals = z.object({
 });
 const Out = z.object({ reply: z.string(), asks: z.boolean(), signals: Signals });
 const MAX_QUESTIONS = 3;
-const list = { type: "array", items: { type: "string" } };
+const strings = { type: "array", items: { type: "string" } };
 const schema = {
   type: "object", additionalProperties: false, required: ["reply", "asks", "signals"],
   properties: {
@@ -54,7 +54,7 @@ const schema = {
     signals: {
       type: "object", additionalProperties: false,
       required: ["mood", "energy", "themes", "people", "places", "body", "symbols", "language"],
-      properties: { mood: { type: "integer" }, energy: { type: "integer" }, themes: list, people: list, places: list, body: list, symbols: list, language: { type: "string" } },
+      properties: { mood: { type: "integer" }, energy: { type: "integer" }, themes: strings, people: strings, places: strings, body: strings, symbols: strings, language: { type: "string" } },
     },
   },
 };
@@ -63,25 +63,25 @@ const schema = {
 export const config = { maxDuration: 60 };
 
 // Any error, anywhere in the handler, comes back as a readable message instead of a bare 500.
-export const POST = (req: Request) => handle(req).catch((e) => { console.error(e); return json({ error: `Diane hit a server error (${why(e)})` }, 500); });
+export const POST = (req: Request) => handle(req).catch((e) => failed(e));
 
 async function handle(req: Request) {
-  const noKey = missingKey(); if (noKey) return noKey;
-  if (!(await authorized(req))) return json({ error: "Sign in first." }, 401);
-  const body = (await req.json()) as { entry: EntryIn; recent: EntryIn[]; profile?: any; sky?: any; tz?: string; library?: Passage[] };
-  const { entry, profile, sky, tz } = body;
-  const recent = (body.recent ?? []).filter((e) => e.id !== entry.id);
+  const { body, no } = await enter(req); if (no) return no;
+  const entry = entryIn(body.entry), profile = profileIn(body.profile), sky = skyIn(body.sky), tz = zone(body.tz);
+  if (!entry?.text) return json({ error: "There's nothing to read.", code: "bad" }, 400);
+  const recent = entriesIn(body.recent, 80).filter((e) => e.id !== entry.id);
   // Code, not the model, decides when the questions stop.
   const asked = (entry.thread ?? []).filter((t) => t.who === "diane").length;
   const last = asked >= MAX_QUESTIONS;
   // In demo mode the device sends its own matches; with Supabase the server searches.
   const said = [entry.text, ...(entry.thread ?? []).filter((t) => t.who === "you").map((t) => t.text)].join(" ");
   const known = [...(entry.signals?.themes ?? []), ...(entry.signals?.symbols ?? [])]; // already in English
-  const shelf = body.library?.length ? body.library.slice(0, 4) : await searchLibrary(said, 4, [...known, ...(await englishTerms(said))]);
+  const own: Passage[] = SB().url ? [] : list(body.library, 4).map((p) => ({ title: clip(p?.title, 200), author: clip(p?.author, 200), page: Number(p?.page) || null, text: clip(p?.text, 1200) }));
+  const shelf = own.length ? own : await searchLibrary(said, 4, [...known, ...(await englishTerms(said))]);
 
   const context = [
     profile ? `User: ${profile.name}. Born ${profile.birth_date}${profile.birth_time ? ` at ${profile.birth_time}` : " (time unknown)"} in ${profile.birth_place?.name}.${profile.chart?.planets ? `\n${chartContext(profile.chart, profile.birth_place)}` : ""}` : "",
-    sky ? `Sky now: ${sky.phase} (${Math.round(sky.illumination * 100)}% lit) in ${sky.moonSign}; Sun in ${sky.sunSign}; next full moon ${sky.nextFull.slice(0, 10)}, next new moon ${sky.nextNew.slice(0, 10)}${sky.retrograde?.length ? `; retrograde: ${sky.retrograde.join(", ")}` : ""}.${sky.eclipse ? ` ${sky.eclipse}.` : ""}${sky.transits?.length ? `\nTransits to their natal chart now (computed, exact): ${sky.transits.slice(0, 8).map((t: any) => `${t.planet} ${t.aspect} natal ${t.natal} (${t.orb}°)`).join("; ")}.` : ""}` : "",
+    sky ? `Sky now: ${sky.phase} (${Math.round(sky.illumination * 100)}% lit) in ${sky.moonSign}; Sun in ${sky.sunSign}; next full moon ${sky.nextFull.slice(0, 10)}, next new moon ${sky.nextNew.slice(0, 10)}${sky.retrograde?.length ? `; retrograde: ${sky.retrograde.join(", ")}` : ""}.${sky.eclipse ? ` ${sky.eclipse}.` : ""}${sky.transits?.length ? `\nTransits to their natal chart now (computed, exact): ${sky.transits.slice(0, 8).map((t) => `${t.planet} ${t.aspect} natal ${t.natal} (${t.orb}°)`).join("; ")}.` : ""}` : "",
     `Total entries so far: ${recent.length + 1}.`,
     shelf.length ? `From your library (keyword matches, may not fit):\n${shelf.map((p) => `[${p.title}${p.author ? `, ${p.author}` : ""}${p.page ? `, p. ${p.page}` : ""}] "${p.text.slice(0, 1200)}"`).join("\n\n")}` : "",
     recent.length ? `Recent entries:\n${recent.slice(0, 60).map((e) => line(e, tz, true)).join("\n\n")}` : "No earlier entries: this is the first one.",
@@ -97,12 +97,9 @@ async function handle(req: Request) {
       system: [{ type: "text", text: CHARACTER + "\n" + RULES, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: `${context}\n\nThe new entry${entry.thread?.length ? ", with its conversation so far" : ""}:\n${line(entry, tz, true)}${last ? "\n\nYou have asked all your questions for this entry. Close warmly now, with no question." : ""}` }],
     });
-    if (msg.stop_reason === "refusal") return json({ reply: "I'm here. Tell me a little more when you're ready.", asks: false, signals: null });
+    if (msg.stop_reason === "refusal") return json({ reply: spanish(body.lang) ? "Aquí estoy. Cuéntame un poco más cuando quieras." : "I'm here. Tell me a little more when you're ready.", asks: false, signals: null });
     const out = Out.safeParse(JSON.parse(textOf(msg)));
-    if (!out.success) return json({ error: "Diane lost her words for a moment." }, 502);
+    if (!out.success) return failed(out.error);
     return json({ ...out.data, asks: out.data.asks && !last });
-  } catch (e: any) {
-    console.error(e);
-    return json({ error: e?.status === 401 ? "The Claude API key is missing or wrong." : `Diane couldn't answer just now. (${why(e)})` }, 502);
-  }
+  } catch (e) { return failed(e); }
 }

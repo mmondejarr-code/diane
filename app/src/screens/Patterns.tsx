@@ -47,7 +47,7 @@ export default function Patterns({ entries, profile, at }: { entries: Entry[]; p
 
   async function read() {
     setBusy(true); setErr(null);
-    try { setNamed(await readPatterns(all, entries)); } catch (e: any) { setErr(e.message); }
+    try { await readPatterns(all, entries, setNamed); setNamed(namedPatterns()); } catch (e: any) { setErr(e.message); }
     setBusy(false);
   }
   // Read automatically when there's something new, once there are already readings to show while waiting.
@@ -86,7 +86,7 @@ export default function Patterns({ entries, profile, at }: { entries: Entry[]; p
 
       {!Object.keys(named).length && !busy && <button className="btn wide" onClick={read}>{t("Read my patterns", "Lee mis patrones")}</button>}
       {busy && <p className="reading-wait">{t(`Diane is going through ${entries.length} entries. Slowly, for effect.`, `Diane está revisando ${entries.length} entradas. Despacio, para darle drama.`)}</p>}
-      {err && <p className="err">{t("Give me a minute.", "Dame un minuto.")} {err}</p>}
+      {err && <p className="err" role="alert">{err}</p>}
 
       {all.length === 0 && <p className="sub">{t("Nothing I'd stand behind yet. Keep going.", "Todavía nada que pueda sostener. Sigue.")}</p>}
       {GROUP.map(([kind, label]) => found[kind].length > 0 && (

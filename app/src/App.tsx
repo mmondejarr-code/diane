@@ -15,7 +15,7 @@ import Lock from "./screens/Lock";
 import { lockSettings } from "./lib/lock";
 import { currentUser, getProfile, listEntries, supabase, type Entry, type Profile } from "./lib/db";
 import { catchUp, type Patch } from "./lib/compose";
-import { setDeviceUser } from "./lib/device";
+import { adoptOldKeys, setDeviceUser } from "./lib/device";
 import { t } from "./lib/i18n";
 
 const byDate = (xs: Entry[]) => [...xs].sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -64,8 +64,8 @@ export default function App() {
     const before = changes.current;
     try {
       const u = await currentUser();
-      if (!u) { who.current = null; setDeviceUser(null); setUser(null); setProfile(null); setEntries([]); setBoot("ready"); return; }
-      setDeviceUser(u.id);
+      if (!u) { who.current = null; setDeviceUser(null); adoptOldKeys(); setUser(null); setProfile(null); setEntries([]); setBoot("ready"); return; }
+      setDeviceUser(u.id); adoptOldKeys();
       const [p, e] = await Promise.all([getProfile(), listEntries()]);
       if (quiet && changes.current !== before) return;
       who.current = u.id;

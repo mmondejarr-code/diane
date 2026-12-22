@@ -11,3 +11,22 @@ export const device = {
   del(k: string) { localStorage.removeItem(prefix() + k); },
   keys: () => Object.keys(localStorage).filter((k) => k.startsWith(prefix())).map((k) => k.slice(prefix().length)),
 };
+
+// Everything of this person's on this device, and the lock with it. Called on signing out and on deleting the account.
+export function clearDevice() {
+  device.keys().forEach(device.del);
+  localStorage.removeItem("diane:lock");
+}
+
+// Before keys carried an id, these were shared by whoever used the phone. If someone is already signed in when the app
+// updates they are theirs; otherwise nobody can say whose they are, and they go.
+const OLD = /^diane:(patterns|ask|moons|note):/;
+export function adoptOldKeys() {
+  for (const k of Object.keys(localStorage)) {
+    if (k.startsWith("diane:reading:")) localStorage.removeItem(k);
+    if (!OLD.test(k)) continue;
+    const mine = prefix() + k.slice("diane:".length);
+    if (uid && localStorage.getItem(mine) === null) localStorage.setItem(mine, localStorage.getItem(k)!);
+    localStorage.removeItem(k);
+  }
+}

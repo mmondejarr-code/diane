@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import ChartWheel from "../components/ChartWheel";
 import { isAdmin } from "../lib/library";
 import { faceIdAvailable, lockOff, lockSettings, setLock } from "../lib/lock";
-import { deleteEverything, exportAll, signOut, type Profile } from "../lib/db";
+import { deleteEverything, exportAll, signOut, unsaved, type Profile } from "../lib/db";
 import { SIGNS } from "../lib/sky";
 import { locale, setUi, sign as signName, t, ui } from "../lib/i18n";
 import { setTheme, theme, type Theme } from "../lib/theme";
@@ -89,7 +89,7 @@ export default function You({ profile, onEditBirth }: { profile: Profile; onEdit
         <button className="set link-row" onClick={onEditBirth}>{t("Birth details", "Datos de nacimiento")}<span aria-hidden>›</span></button>
         <button className="set link-row" onClick={download}>{t("Export my entries", "Exportar mis entradas")}<span aria-hidden>›</span></button>
         {admin && <a className="set link-row" href="#library">{t("Library", "Biblioteca")}<span aria-hidden>›</span></a>}
-        <button className="set link-row" onClick={async () => { await signOut(); location.hash = ""; location.reload(); }}>{t("Sign out", "Cerrar sesión")}<span aria-hidden>›</span></button>
+        <button className="set link-row" onClick={async () => { if (unsaved() && !confirm(t("There's something you wrote and didn't save. Signing out deletes it. Sign out anyway?", "Hay algo que escribiste y no guardaste. Si cierras sesión, se borra. ¿Cerrar de todos modos?"))) return; await signOut(); location.hash = ""; location.reload(); }}>{t("Sign out", "Cerrar sesión")}<span aria-hidden>›</span></button>
       </div>
       <button className="link danger delete" onClick={wipe}>{t("Delete my account and everything in it", "Borrar mi cuenta y todo lo que tiene")}</button>
       {err && <p className="err">{err}</p>}

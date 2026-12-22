@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CHARACTER } from "./_character.js";
 import { MAJORS } from "../src/lib/tarot.js";
-import { client, MODEL, json, authorized, missingKey, line, textOf, why, type EntryIn } from "./_shared.js";
+import { client, MODEL, json, enter, failed, line, textOf, clip, entriesIn, list, zone } from "./_shared.js";
 
 export const PLANTS = ["marigold", "rue", "rosemary", "lavender", "yarrow", "mugwort", "chamomile", "sage", "damiana", "passionflower"] as const;
 
@@ -55,12 +55,16 @@ For each pattern, return its id unchanged and:
 The cards: ${MAJORS.map((c) => `${c.n} ${c.fr || "(XIII, no name)"}`).join(", ")}.`;
 
 export const config = { maxDuration: 60 };
-export const POST = (req: Request) => handle(req).catch((e) => { console.error(e); return json({ error: `Diane hit a server error (${why(e)})` }, 500); });
+export const POST = (req: Request) => handle(req).catch((e) => failed(e));
 
 async function handle(req: Request) {
-  const noKey = missingKey(); if (noKey) return noKey;
-  if (!(await authorized(req))) return json({ error: "Sign in first." }, 401);
-  const { patterns = [], entries = [], tz, lang } = (await req.json()) as { patterns: PatternIn[]; entries: EntryIn[]; tz?: string; lang?: string };
+  const { body, no } = await enter(req); if (no) return no;
+  const tz = zone(body.tz), lang = clip(body.lang, 20), entries = entriesIn(body.entries, 40);
+  // A few at a time: the app sends several requests rather than one that would run out of time.
+  const patterns: PatternIn[] = list(body.patterns, 4).filter((p) => p && typeof p.id === "string").map((p) => ({
+    id: clip(p.id, 200), kind: p.kind, shown: clip(p.shown, 200), count: Number(p.count) || 0, pool: Number(p.pool) || 0, trend: clip(p.trend, 20), strength: Number(p.strength) || 0,
+    findings: list(p.findings, 12).map((f) => ({ text: clip(f?.text, 400), strength: Number(f?.strength) || 0 })), evidence: list(p.evidence, 8).map(String),
+  }));
   if (!patterns.length) return json({ patterns: [] });
 
   const byId = new Map(entries.map((e) => [e.id, e]));
@@ -82,7 +86,7 @@ async function handle(req: Request) {
       messages: [{ role: "user", content: block + (lang ? `\n\nWrite every field in this language: ${lang}.` : "") }],
     });
     const parsed = Out.safeParse(JSON.parse(textOf(msg) || "{}"));
-    if (!parsed.success) return json({ error: "Diane's notes came back unreadable. Try again." }, 502);
+    if (!parsed.success) return failed(parsed.error);
     // The model phrases; code keeps the facts. Unknown ids and cards are dropped.
     const ids = new Map(patterns.map((p) => [p.id, p]));
     const named = parsed.data.patterns.filter((n) => ids.has(n.id)).map((n) => {
@@ -93,8 +97,5 @@ async function handle(req: Request) {
       return { id: n.id, title: n.title, key: p.strength >= 2 ? n.key : "", reading: n.reading, plant: n.plant, question: n.question, card };
     });
     return json({ patterns: named });
-  } catch (e: any) {
-    console.error(e);
-    return json({ error: e?.status === 401 ? "The Claude API key is missing or wrong." : `Diane couldn't read the patterns just now. (${why(e)})` }, 502);
-  }
+  } catch (e) { return failed(e); }
 }

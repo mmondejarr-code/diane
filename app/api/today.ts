@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CHARACTER } from "./_character.js";
 import { chartContext } from "../src/lib/sky.js";
-import { client, MODEL, json, authorized, missingKey, line, textOf, why, searchLibrary, type EntryIn } from "./_shared.js";
+import { client, MODEL, json, enter, failed, line, textOf, clip, entriesIn, profileIn, searchLibrary, skyIn, zone } from "./_shared.js";
 
 // Diane's reading of today's sky for one person: their chart, today's transits and moon, their recent days.
 const RULES = `
@@ -28,15 +28,14 @@ const schema = { type: "object", additionalProperties: false, required: ["line",
 export const config = { maxDuration: 60 };
 
 // Any error, anywhere in the handler, comes back as a readable message instead of a bare 500.
-export const POST = (req: Request) => handle(req).catch((e) => { console.error(e); return json({ error: `Diane hit a server error (${why(e)})` }, 500); });
+export const POST = (req: Request) => handle(req).catch((e) => failed(e));
 
 async function handle(req: Request) {
-  const noKey = missingKey(); if (noKey) return noKey;
-  if (!(await authorized(req))) return json({ error: "Sign in first." }, 401);
-  const { profile, sky, recent = [], tz, lang = "en" } = (await req.json()) as { profile: any; sky: any; recent?: EntryIn[]; tz?: string; lang?: string };
-  if (!profile?.chart?.planets) return json({ error: "No chart yet." }, 400);
+  const { body, no } = await enter(req); if (no) return no;
+  const profile = profileIn(body.profile), sky = skyIn(body.sky), recent = entriesIn(body.recent, 12), tz = zone(body.tz), lang = clip(body.lang, 20) || "English";
+  if (!profile?.chart?.planets || !sky) return json({ error: "No chart yet.", code: "bad" }, 400);
 
-  const top = (sky?.transits ?? []).slice(0, 3) as { planet: string; aspect: string; natal: string; orb: number }[];
+  const top = (sky?.transits ?? []).slice(0, 3);
   const terms = [...new Set([...top.flatMap((t) => [t.planet, t.aspect === "conjunct" ? "conjunction" : t.aspect, t.natal]), ...String(sky?.phase ?? "").split(" ")])];
   const shelf = await searchLibrary("", 3, terms);
 
@@ -60,13 +59,10 @@ async function handle(req: Request) {
       system: [{ type: "text", text: CHARACTER + "\n" + RULES, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: context }],
     });
-    if (msg.stop_reason === "refusal") return json({ error: "No reading today." }, 502);
+    if (msg.stop_reason === "refusal") return failed("refusal");
     const out = Out.safeParse(JSON.parse(textOf(msg)));
-    if (!out.success) return json({ error: "No reading today." }, 502);
+    if (!out.success) return failed(out.error);
     const books = new Set(shelf.map((p) => p.title));
     return json({ line: out.data.line, more: out.data.more, sources: out.data.sources.filter((s) => books.has(s) || [...books].some((b) => b.startsWith(s) || s.startsWith(b))) });
-  } catch (e: any) {
-    console.error(e);
-    return json({ error: `Diane couldn't read the sky just now. (${why(e)})` }, 502);
-  }
+  } catch (e) { return failed(e); }
 }

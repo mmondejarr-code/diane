@@ -1,5 +1,5 @@
 import { addEntry, accessToken, listEntries, updateEntry, type Entry, type Profile } from "./db";
-import { skyAt } from "./sky";
+import { lunarCycle, skyAt } from "./sky";
 import { here, placeName, weatherAt } from "./geo";
 import { searchLocal } from "./library";
 import { t, ui } from "./i18n";
@@ -8,15 +8,37 @@ import { device } from "./device";
 
 export const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+// Why a call didn't work, in her words. The technical reason stays in the server's log.
+const TROUBLE: Record<string, () => string> = {
+  signin: () => t("Your session ended. Sign in again.", "Tu sesión terminó. Vuelve a entrar."),
+  limit: () => t("We've talked a lot this hour. Let me rest a little.", "Ya platicamos mucho en esta hora. Déjame descansar un rato."),
+  size: () => t("That's too much at once, even for me.", "Es demasiado de una sola vez, hasta para mí."),
+};
 export async function post(path: string, body: unknown) {
   const token = await accessToken();
-  const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body), signal: AbortSignal.timeout(75000) });
-  const raw = await r.text();
-  let j: any = {}; try { j = JSON.parse(raw); } catch { /* Vercel's own error page, not ours */ }
-  // When the platform itself fails, it names the reason in capitals (e.g. FUNCTION_INVOCATION_TIMEOUT): show that.
-  if (!r.ok) throw new Error(j.error ?? t(`Diane is resting (${r.status} ${raw.match(/[A-Z]+(?:_[A-Z]+){2,}/)?.[0] ?? ""}).`, `Diane está descansando (${r.status} ${raw.match(/[A-Z]+(?:_[A-Z]+){2,}/)?.[0] ?? ""}).`).replace(" ).", ")."));
+  let r: Response;
+  try { r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body), signal: AbortSignal.timeout(75000) }); }
+  catch { throw new Error(t("I can't hear you from here. Check the connection.", "No te escucho desde aquí. Revisa la conexión.")); }
+  const j: any = await r.json().catch(() => ({})); // the platform's own error pages aren't JSON
+  if (!r.ok) throw new Error(TROUBLE[j.code]?.() ?? (j.code ? null : j.error) ?? t("I lost the thread. Give me a minute.", "Se me fue el hilo. Dame un minuto."));
   return j;
 }
+
+// The same request made twice while the first is still on its way is one request.
+const going = new Map<string, Promise<any>>();
+function once<T>(key: string, run: () => Promise<T>): Promise<T> {
+  const now = going.get(key); if (now) return now;
+  const p = run().finally(() => going.delete(key));
+  going.set(key, p); return p;
+}
+
+// Only what Diane reads leaves the device: no coordinates, no full sky tables.
+const slim = (e: Entry) => ({
+  id: e.id, created_at: e.created_at, kind: e.kind, text: e.text, reply: e.reply, thread: e.thread, signals: e.signals,
+  sky: { phase: e.sky.phase, moonSign: e.sky.moonSign, sunSign: e.sky.sunSign, retrograde: e.sky.retrograde },
+  place: e.place?.name ? { name: e.place.name } : null, weather: e.weather ? { tempC: e.weather.tempC, label: e.weather.label } : null,
+});
+const lang = () => (ui === "es" ? "Spanish" : "English");
 
 // Save first (the entry must never be lost). Where you were and the weather come after, on their own time.
 export function saveEntry(id: string, kind: Entry["kind"], text: string, profile: Profile | null) {
@@ -41,7 +63,7 @@ export const pendingRead = (id: string) => reading.get(id);
 const askApi = async (entry: Entry, profile: Profile | null) => {
   const recent = await listEntries(80);
   const said = [entry.text, ...(entry.thread ?? []).filter((t) => t.who === "you").map((t) => t.text)].join(" ");
-  return post("/api/diane", { entry, recent, profile, sky: entry.sky, tz, library: searchLocal(said) });
+  return post("/api/diane", { entry: slim(entry), recent: recent.slice(0, 60).map(slim), profile, sky: entry.sky, tz, lang: lang(), library: searchLocal(said) });
 };
 
 // One turn from Diane: a reply, maybe a question, and the entry's signals read from the whole exchange.
@@ -106,79 +128,127 @@ export async function redate(entry: Entry, when: Date, profile: Profile | null):
 // ---------- patterns ----------
 // The app counts (findings.ts); Claude only names and reads. Readings are kept on this device and asked for again
 // only for patterns that are new or have grown by a fifth, so opening Patterns is free most of the time.
+// Everything kept here remembers which entries it was written from (`ids`), so changing or deleting one takes it along.
 export interface Card { n: number; holds: string; echo: string; echoIds: string[]; invitation: string }
-export interface Named { id: string; title: string; key: string; reading: string; plant: string; question: string; card: Card | null; count?: number }
-const NAMED = () => `diane:patterns:${ui}`;
-export function namedPatterns(): Record<string, Named> { try { return JSON.parse(localStorage.getItem(NAMED()) ?? "{}"); } catch { return {}; } }
+export interface Named { id: string; title: string; key: string; reading: string; plant: string; question: string; card: Card | null; count?: number; ids?: string[] }
+const NAMED = () => `patterns:${ui}`;
+export const namedPatterns = () => device.get<Record<string, Named>>(NAMED(), {});
 export function needsReading(found: Pattern[], named = namedPatterns()) {
   return found.filter((p) => { const n = named[p.id]; return !n || !n.count || p.count >= n.count * 1.2 + 1; });
 }
-export async function readPatterns(found: Pattern[], entries: Entry[]): Promise<Record<string, Named>> {
-  const named = namedPatterns(), todo = needsReading(found, named);
-  if (!todo.length) return named;
-  const ids = new Set(todo.flatMap((p) => p.evidence.slice(0, 8)));
-  const r = await post("/api/patterns", { patterns: todo, entries: entries.filter((e) => ids.has(e.id)), tz, lang: ui === "es" ? "Spanish" : "English" });
-  for (const n of r.patterns as Named[]) named[n.id] = { ...n, count: todo.find((p) => p.id === n.id)?.count };
-  localStorage.setItem(NAMED(), JSON.stringify(named));
-  return named;
+// Three patterns to a request, three requests at a time, each shown as it arrives: one long request would run out of time.
+export function readPatterns(found: Pattern[], entries: Entry[], onSome: (named: Record<string, Named>) => void) {
+  return once("patterns", async () => {
+    const todo = needsReading(found), batches: Pattern[][] = [];
+    for (let i = 0; i < todo.length; i += 3) batches.push(todo.slice(i, i + 3));
+    let trouble: unknown = null;
+    const work = async () => {
+      for (let b = batches.shift(); b && !trouble; b = batches.shift()) {
+        const batch = b, ids = new Set(batch.flatMap((p) => p.evidence.slice(0, 8)));
+        try {
+          const patterns = batch.map((p) => ({ ...p, evidence: p.evidence.slice(0, 8) }));
+          const r = await post("/api/patterns", { patterns, entries: entries.filter((e) => ids.has(e.id)).map(slim), tz, lang: lang() });
+          const named = namedPatterns();
+          for (const n of r.patterns as Named[]) { const p = patterns.find((x) => x.id === n.id); named[n.id] = { ...n, count: p?.count, ids: p?.evidence }; }
+          device.set(NAMED(), named); onSome(named);
+        } catch (e) { trouble = e; }
+      }
+    };
+    await Promise.all([work(), work(), work()]);
+    if (trouble) throw trouble;
+  });
 }
 
 // Asking Diane about one pattern. The conversation is kept with the pattern, on this device.
 export interface Asked { who: "you" | "diane"; text: string }
-const ASKED = (id: string) => `diane:ask:${id}`;
-export const askedAbout = (id: string): Asked[] => { try { return JSON.parse(localStorage.getItem(ASKED(id)) ?? "[]"); } catch { return []; } };
-export async function askAbout(p: Pattern, n: Named | undefined, entries: Entry[], question: string): Promise<Asked[]> {
-  const before = askedAbout(p.id);
-  const ids = new Set(p.evidence.slice(0, 24));
-  const r = await post("/api/ask", {
-    pattern: { id: p.id, kind: p.kind, shown: p.shown, count: p.count, pool: p.pool, findings: p.findings.map((f) => ({ text: f.text, strength: f.strength })), title: n?.title, reading: n?.reading },
-    entries: entries.filter((e) => ids.has(e.id)), talk: before, question, tz, lang: ui === "es" ? "Spanish" : "English",
+interface Talk { talk: Asked[]; ids: string[] }
+const talkOf = (id: string): Talk => { const k = device.get<Talk | Asked[]>("ask:" + id, []); return Array.isArray(k) ? { talk: k, ids: [] } : k; };
+export const askedAbout = (id: string): Asked[] => talkOf(id).talk;
+export function askAbout(p: Pattern, n: Named | undefined, entries: Entry[], question: string): Promise<Asked[]> {
+  return once("ask:" + p.id, async () => {
+    const before = talkOf(p.id), ids = p.evidence.slice(0, 24), inIt = new Set(ids);
+    const r = await post("/api/ask", {
+      pattern: { id: p.id, kind: p.kind, shown: p.shown, count: p.count, pool: p.pool, findings: p.findings.map((f) => ({ text: f.text, strength: f.strength })), title: n?.title, reading: n?.reading },
+      entries: entries.filter((e) => inIt.has(e.id)).map(slim), talk: before.talk.slice(-10), question, tz, lang: lang(),
+    });
+    const talk = [...before.talk, { who: "you" as const, text: question }, { who: "diane" as const, text: r.answer as string }];
+    device.set("ask:" + p.id, { talk, ids: [...new Set([...before.ids, ...ids])] });
+    return talk;
   });
-  const after = [...before, { who: "you" as const, text: question }, { who: "diane" as const, text: r.answer as string }];
-  localStorage.setItem(ASKED(p.id), JSON.stringify(after));
-  return after;
 }
 
 // Today's reading of the sky against this person's chart. One per day, kept on this device.
-export interface Reading { line: string; more: string; sources: string[]; lang: string }
+export interface Reading { line: string; more: string; sources: string[] }
 export async function todaysReading(profile: Profile, entries: Entry[]): Promise<Reading> {
-  const day = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, local
-  const key = `diane:reading:${profile.chart.utc}:${day}:${ui}`;
-  const kept = localStorage.getItem(key);
-  if (kept) { const r = JSON.parse(kept); if (r.line) return r; } // an older, one-paragraph reading is fetched again
-  const lang = ui; // the reading follows the language chosen for the app
-  const sky = skyAt(new Date(), profile.chart);
-  const r = (await post("/api/today", { profile, sky, recent: entries.slice(0, 12), tz, lang })) as Omit<Reading, "lang">;
-  for (const k of Object.keys(localStorage)) if (k.startsWith("diane:reading:")) localStorage.removeItem(k); // keep only today's
-  const out = { ...r, lang };
-  localStorage.setItem(key, JSON.stringify(out));
-  return out;
+  const key = `reading:${profile.chart.utc}:${new Date().toLocaleDateString("en-CA")}:${ui}`; // YYYY-MM-DD, local
+  const kept = device.get<Reading | null>(key, null);
+  if (kept?.line) return kept;
+  return once(key, async () => {
+    const recent = entries.slice(0, 12);
+    const r = (await post("/api/today", { profile, sky: skyAt(new Date(), profile.chart), recent: recent.map(slim), tz, lang: lang() })) as Reading;
+    device.keys().filter((k) => k.startsWith("reading:")).forEach(device.del); // keep only today's
+    device.set(key, { ...r, ids: recent.map((e) => e.id) });
+    return r;
+  });
 }
 
 // ---------- Diane's own words: a sentence for each past moon, and a note now and then ----------
-const MOONS = () => `diane:moons:${ui}`;
-export const moonLines = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(MOONS()) ?? "{}"); } catch { return {}; } };
-// A finished moon never changes, so its sentence is written once and kept on this device.
-export async function writeMoonLines(chapters: { key: string; title: string; entries: Entry[] }[]) {
-  const have = moonLines(), todo = chapters.filter((c) => !have[c.key] && c.entries.length >= 2).slice(0, 8);
-  if (!todo.length) return have;
-  const r = await post("/api/notes", { task: "moons", moons: todo, tz, lang: ui === "es" ? "Spanish" : "English" });
-  for (const m of r.moons as { key: string; line: string }[]) have[m.key] = m.line;
-  localStorage.setItem(MOONS(), JSON.stringify(have));
-  return have;
+const MOONS = () => `moons:${ui}`;
+export const moonLines = () => device.get<Record<string, string>>(MOONS(), {});
+// A finished moon rarely changes, so its sentence is written once and kept on this device.
+export function writeMoonLines(chapters: { key: string; title: string; entries: Entry[] }[]) {
+  return once(MOONS(), async () => {
+    const have = moonLines(), todo = chapters.filter((c) => !have[c.key] && c.entries.length >= 2).slice(0, 8);
+    if (!todo.length) return have;
+    const r = await post("/api/notes", { task: "moons", moons: todo.map((c) => ({ ...c, entries: c.entries.slice(0, 20).map(slim) })), tz, lang: lang() });
+    const now = moonLines();
+    for (const m of r.moons as { key: string; line: string }[]) now[m.key] = m.line;
+    device.set(MOONS(), now);
+    return now;
+  });
 }
 
 // A note on Today, at most every three days and only after a few new entries. She may have nothing to say.
-interface Kept { at: number; note: string; seen: number; gone?: boolean }
-const NOTE = () => `diane:note:${ui}`;
-const kept = (): Kept | null => { try { return JSON.parse(localStorage.getItem(NOTE()) ?? "null"); } catch { return null; } };
+interface Kept { at: number; note: string; seen: string | number; gone?: boolean; ids?: string[] }
+const NOTE = () => `note:${ui}`;
+const kept = () => device.get<Kept | null>(NOTE(), null);
 export function currentNote(): string | null { const k = kept(); return k && !k.gone && k.note && Date.now() - k.at < 3 * 864e5 ? k.note : null; }
-export function dismissNote() { const k = kept(); if (k) localStorage.setItem(NOTE(), JSON.stringify({ ...k, gone: true })); }
-export async function maybeNote(entries: Entry[], findings: string[], name: string): Promise<string | null> {
+export function dismissNote() { const k = kept(); if (k) device.set(NOTE(), { ...k, gone: true }); }
+// `seen` is when the newest entry she had read was written: counting what came after works however long the journal gets.
+export function wantsNote(entries: Entry[]) {
   const k = kept();
-  if (entries.length < 5) return null;
-  if (k && (Date.now() - k.at < 3 * 864e5 || entries.length - k.seen < 3)) return currentNote();
-  const r = await post("/api/notes", { task: "note", entries: entries.slice(0, 40), findings, last: k?.note, name, tz, lang: ui === "es" ? "Spanish" : "English" });
-  localStorage.setItem(NOTE(), JSON.stringify({ at: Date.now(), note: r.note ?? "", seen: entries.length }));
-  return r.note || null;
+  if (entries.length < 5) return false;
+  if (!k) return true;
+  const seen = typeof k.seen === "string" ? k.seen : new Date(k.at).toISOString();
+  return Date.now() - k.at >= 3 * 864e5 && entries.filter((e) => e.created_at > seen).length >= 3;
+}
+export function maybeNote(entries: Entry[], findings: () => string[], name: string): Promise<string | null> {
+  if (!wantsNote(entries)) return Promise.resolve(currentNote());
+  return once(NOTE(), async () => {
+    const some = entries.slice(0, 40);
+    const r = await post("/api/notes", { task: "note", entries: some.map(slim), findings: findings(), last: kept()?.note, name, tz, lang: lang() });
+    device.set(NOTE(), { at: Date.now(), note: r.note ?? "", seen: entries[0].created_at, ids: some.map((e) => e.id) });
+    return (r.note as string) || null;
+  });
+}
+
+// An entry was deleted or rewritten: whatever Diane wrote from it on this device goes too, in every language.
+export function forgetFrom(id: string, ...dates: string[]) {
+  const moons = new Set(dates.map((d) => lunarCycle(new Date(d)).start.toISOString()));
+  device.del("draft:answer:" + id);
+  for (const k of device.keys()) {
+    if (k.startsWith("patterns:")) {
+      const named = device.get<Record<string, Named>>(k, {});
+      device.set(k, Object.fromEntries(Object.entries(named).filter(([, n]) => n.ids && !n.ids.includes(id))));
+    } else if (k.startsWith("moons:")) {
+      const lines = device.get<Record<string, string>>(k, {});
+      device.set(k, Object.fromEntries(Object.entries(lines).filter(([m]) => !moons.has(m))));
+    } else if (k.startsWith("ask:")) {
+      const w = device.get<Talk | Asked[]>(k, []); if (Array.isArray(w) || w.ids.includes(id)) device.del(k);
+    } else if (k.startsWith("reading:")) {
+      const w = device.get<{ ids?: string[] }>(k, {}); if (!w.ids || w.ids.includes(id)) device.del(k);
+    } else if (k.startsWith("note:")) {
+      const w = device.get<Kept | null>(k, null); if (w && (!w.ids || w.ids.includes(id))) device.set(k, { ...w, note: "", gone: true });
+    }
+  }
 }

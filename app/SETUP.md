@@ -28,7 +28,7 @@ Create an empty private repository called `diane`. The code goes there.
 2. Add these environment variables:
    - `VITE_SUPABASE_URL` and `SUPABASE_URL`: the Supabase Project URL
    - `VITE_SUPABASE_ANON_KEY` and `SUPABASE_ANON_KEY`: the anon public key
-   - `SUPABASE_SERVICE_ROLE_KEY`: the service_role key (used only to delete an account on request)
+   - `SUPABASE_SERVICE_ROLE_KEY`: the service_role key (deletes an account on request, searches the library and counts calls)
    - `ANTHROPIC_API_KEY`: the Claude API key
    - `ADMIN_EMAILS`: the email you sign in with. Only accounts listed here can open Diane's Library (comma-separate more than one).
 3. Deploy. Put the address it gives you into Supabase (step 2.4).
