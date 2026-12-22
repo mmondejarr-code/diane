@@ -97,6 +97,7 @@ textarea { font: 400 17px/1.5 var(--serif); resize: vertical; }
 .row { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
 .check { display: flex; gap: 8px; align-items: center; font: 500 14px var(--label); }
 .check input { width: 20px; height: 20px; }
+input { accent-color: var(--accent); } /* no browser blue */
 
 /* ---------- the mirror, on the sheet's edge ---------- */
 .mirror-wrap { position: relative; width: 84px; height: 84px; margin: -42px auto 0; display: grid; place-items: center; transition: transform .4s ease, opacity .3s ease; }
@@ -477,8 +478,45 @@ html[data-sheet="auth"] .field:autofill { -webkit-text-fill-color: #F6E7D6; care
 .papers { display: flex; gap: 12px; margin: 4px 0 16px; }
 .papers button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); }
 .papers button.on { outline: 2px solid var(--accent); outline-offset: 3px; }
-.from-page { display: grid; gap: 10px; margin-top: 14px; text-align: left; }
-.from-page .fine { margin: 0; }
-.from-page label:not(.check) { display: flex; align-items: center; justify-content: space-between; gap: 14px; font: 600 11px var(--label); letter-spacing: 1px; text-transform: uppercase; color: var(--mute); }
-.from-page input[type="date"] { width: auto; }
-.from-page .check input { flex: none; width: 20px; }
+.from-page { margin-top: 20px; text-align: left; }
+.check-it { font: italic 400 16px/1.4 var(--serif); color: var(--mute); }
+.from-page .set { min-height: 54px; }
+.from-page .set input { width: auto; min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--accent); font-weight: 600; text-align: right; }
+.from-page .set input::-webkit-date-and-time-value { text-align: right; }
+/* Save gets the whole width; throwing it away sits quietly underneath. */
+.row.stacked { flex-direction: column-reverse; gap: 2px; }
+.row.stacked .btn { width: 100%; margin-top: 4px; }
+.row.stacked .link:not(.danger) { color: var(--mute); }
+
+/* Choosing the part of a page to read: always by night, so the page is what stands out. */
+.crop { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; gap: 8px; padding: calc(var(--safe-t) + 10px) 16px calc(var(--safe-b) + 14px); background: #14100D; color: #F6E7D6; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.crop .link { color: #E89A72; } .crop .lab, .crop .sub { color: #C9B8A6; } .crop .sub { margin: 0; text-align: center; }
+.crop .btn { background: #F6E7D6; color: #1A1310; }
+.crop-top { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.crop-room { flex: 1; min-height: 0; display: grid; place-items: center; }
+.crop-photo { position: relative; overflow: hidden; border-radius: 4px; }
+.crop-photo img { display: block; width: 100%; height: 100%; pointer-events: none; -webkit-touch-callout: none; }
+.crop-box { position: absolute; box-shadow: 0 0 0 2000px rgba(15, 10, 7, .66); outline: 1.5px solid #F6E7D6; outline-offset: -1px; cursor: move; }
+.grip { position: absolute; width: 44px; height: 44px; translate: -50% -50%; }
+.grip::after { content: ""; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border-radius: 50%; background: #E0623F; border: 2px solid #F6E7D6; box-sizing: border-box; }
+.grip.n::after, .grip.s::after { width: 26px; height: 7px; border-radius: 4px; background: #F6E7D6; border: 0; }
+.grip.e::after, .grip.w::after { width: 7px; height: 26px; border-radius: 4px; background: #F6E7D6; border: 0; }
+.grip.nw, .grip.w, .grip.sw { left: 0; } .grip.n, .grip.s { left: 50%; } .grip.ne, .grip.e, .grip.se { left: 100%; }
+.grip.nw, .grip.n, .grip.ne { top: 0; } .grip.w, .grip.e { top: 50%; } .grip.sw, .grip.s, .grip.se { top: 100%; }
+.grip.nw, .grip.se { cursor: nwse-resize; } .grip.ne, .grip.sw { cursor: nesw-resize; } .grip.n, .grip.s { cursor: ns-resize; } .grip.e, .grip.w { cursor: ew-resize; }
+
+/* Other ways in, besides the mirror: a drawing first, a few words under it. */
+.way { background: none; border: 0; padding: 4px 6px; width: 112px; display: grid; justify-items: center; gap: 7px; color: var(--mute); font: 500 13px/1.25 var(--label); -webkit-tap-highlight-color: transparent; }
+.way i { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--accent); box-shadow: var(--shadow), inset 0 0 0 1px var(--line); transition: transform .15s ease; }
+.way svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.way:active i { transform: scale(.94); }
+.prints { background: none; border: 0; padding: 8px 10px; margin: 4px auto 0; display: grid; justify-items: center; gap: 4px; color: var(--mute); font: 500 13px var(--label); -webkit-tap-highlight-color: transparent; }
+.prints svg { overflow: visible; filter: drop-shadow(0 3px 6px rgba(50, 25, 10, .22)); transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+.prints:active svg { transform: scale(.96) rotate(-2deg); }
+.prints .print { fill: #FBF6EF; } .prints .dusk { fill: #C98A62; } .prints .night { fill: #2B201B; } .prints .moonlet { fill: #F2D9B8; } .prints .hill { fill: #AE4824; }
+.prints .plus { fill: var(--accent); stroke: var(--bg); stroke-width: 3; } .prints .plus-line { stroke: #FBF6EF; stroke-width: 2.2; stroke-linecap: round; }
+.prints.busy svg, .photo-more.busy { animation: fade 1.6s ease-in-out infinite; }
+.photo-more { flex: none; width: 104px; height: 150px; border-radius: 14px; border: 1.5px dashed color-mix(in srgb, var(--accent) 55%, transparent); background: none; color: var(--accent); font: 300 34px/1 var(--label); }
+.capture > .row:has(.way) { align-items: flex-start; }
+.way { width: 128px; }
+.capture .thread .lang { margin: 0; }

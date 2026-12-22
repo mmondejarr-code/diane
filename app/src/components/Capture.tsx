@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { shownText } from "../lib/unglue";
 import { glide } from "../lib/motion";
 import Mirror from "./Mirror";
+import Crop from "./Crop";
 import Photos from "./Photos";
 import { device } from "../lib/device";
 import { addPhoto, deletePhotosOf, useShelf } from "../lib/pictures";
@@ -36,8 +37,19 @@ export default function Capture({ kind, profile, entries, onSaved, onPatch, onDe
   const [explain, setExplain] = useState(false);
   const pick = useRef<HTMLInputElement>(null), shelf = useShelf();
   function fromPage() { if (device.get("pages-ok", false)) pick.current?.click(); else setExplain(true); }
-  async function read(list: FileList | null) {
+  // Each photo is cropped first, then they're all read, in order.
+  const [crop, setCrop] = useState<{ files: File[]; at: number; cut: File[] } | null>(null);
+  function chosen(list: FileList | null) {
     const files = [...(list ?? [])].slice(0, 6); if (pick.current) pick.current.value = "";
+    if (files.length) setCrop({ files, at: 0, cut: [] });
+  }
+  function cropped(f: File | null) {
+    if (!crop) return;
+    const cut = f ? [...crop.cut, f] : crop.cut;
+    if (crop.at + 1 < crop.files.length) return setCrop({ ...crop, at: crop.at + 1, cut });
+    setCrop(null); read(cut);
+  }
+  async function read(files: File[]) {
     if (!files.length) return;
     device.set("pages-ok", true); setExplain(false); setPageErr(null); setLastId(null);
     let found = "", got = v.text.trim();
@@ -152,9 +164,16 @@ export default function Capture({ kind, profile, entries, onSaved, onPatch, onDe
       )}
       {day && hasText && !busy && !reading && (
         <div className="from-page">
-          <p className="fine">{t("Check it before saving: I can misread. [?] is where I couldn't tell.", "Revísalo antes de guardar: puedo leer mal. [?] es donde no entendí.")}</p>
-          <label>{t("Written on", "Escrito el")}<input type="date" value={day} min="1900-01-01" max={today} onChange={(e) => { const d = e.target.value; if (d && d <= today) setDay(d); }} /></label>
-          {shelf && pages.length > 0 && <label className="check"><input type="checkbox" checked={keepPages} onChange={(e) => setKeepPages(e.target.checked)} /> {pages.length > 1 ? t("Keep the photos of the pages with it", "Guardar también las fotos de las páginas") : t("Keep the photo of the page with it", "Guardar también la foto de la página")}</label>}
+          <p className="check-it">{t("Check it before saving: I can misread. [?] is where I couldn't tell.", "Revísalo antes de guardar: puedo leer mal. [?] es donde no entendí.")}</p>
+          <div className="group">
+            <label className="set"><span>{t("Written on", "Escrito el")}</span><input type="date" value={day} min="1900-01-01" max={today} onChange={(e) => { const d = e.target.value; if (d && d <= today) setDay(d); }} /></label>
+            {shelf && pages.length > 0 && (
+              <div className="set"><span>{pages.length > 1 ? t("Keep the photos", "Guardar las fotos") : t("Keep the photo", "Guardar la foto")}</span>
+                <div className="seg" role="group" aria-label={t("Keep the photo", "Guardar la foto")}>{([[true, t("Yes", "Sí")], [false, t("No", "No")]] as const).map(([k, l]) => <button key={l} className={keepPages === k ? "on" : ""} aria-pressed={keepPages === k} onClick={() => setKeepPages(k)}>{l}</button>)}</div>
+              </div>
+            )}
+            <button className="set link-row" onClick={fromPage}>{t("Add another page", "Agregar otra página")}<span aria-hidden>›</span></button>
+          </div>
         </div>
       )}
       {pageErr && !reading && <p className="err unsaved" role="alert">{pageErr}</p>}
@@ -165,12 +184,13 @@ export default function Capture({ kind, profile, entries, onSaved, onPatch, onDe
           <div className="row start"><button className="link" onClick={() => pick.current?.click()}>{t("Choose the photo", "Elegir la foto")}</button><button className="link" onClick={() => setExplain(false)}>{t("Not now", "Ahora no")}</button></div>
         </aside>
       )}
-      <input ref={pick} type="file" accept="image/*" multiple hidden onChange={(e) => read(e.target.files)} />
+      <input ref={pick} type="file" accept="image/*" multiple hidden onChange={(e) => chosen(e.target.files)} />
+      {crop && <Crop key={crop.at} file={crop.files[crop.at]} at={crop.at + 1} of={crop.files.length} onDone={cropped} onSkip={() => cropped(null)} onCancel={() => setCrop(null)} />}
       {failed && !busy && <p className="err unsaved" role="alert">{t("It didn't save. Your words are still here; try again.", "No se guardó, inténtalo otra vez. Tus palabras siguen aquí.")}</p>}
       {v.trouble && !v.listening && <p className="fine trouble-mic" role="alert">{v.trouble}</p>}
-      <div className="row" ref={actions}>
-        {!writing && !hasText && !busy && !reading && <button className="link" onClick={write}>{t("Write instead", "Mejor escribo")}</button>}
-        {!v.listening && !busy && !reading && !explain && (!hasText || day) && <button className="link" onClick={fromPage}>{day && hasText ? t("Another page", "Otra página") : t("Photo of a page", "Foto de una página")}</button>}
+      <div className={"row" + (day && hasText ? " stacked" : "")} ref={actions}>
+        {!writing && !hasText && !busy && !reading && <button className="way" onClick={write}><i><svg viewBox="0 0 24 24" aria-hidden><path d="M4 20l1.2-4.6L16.4 4.2a1.6 1.6 0 0 1 2.3 0l1.1 1.1a1.6 1.6 0 0 1 0 2.3L8.6 18.8 4 20ZM14.4 6.2l3.4 3.4" /></svg></i>{t("Write instead", "Mejor escribo")}</button>}
+        {!v.listening && !busy && !reading && !explain && !hasText && <button className="way" onClick={fromPage}><i><svg viewBox="0 0 24 24" aria-hidden><path d="M7.5 7h9M7.5 11h9M7.5 15h5M3 7V4.5A1.5 1.5 0 0 1 4.500 3H7M17 3h2.500A1.500 1.500 0 0 1 21 4.500V7M21 17v2.500a1.500 1.500 0 0 1-1.500 1.500H17M7 21H4.500A1.500 1.500 0 0 1 3 19.500V17" /></svg></i>{t("Photo of a page", "Foto de una página")}</button>}
         {writing && canListen && !hasText && !busy && <button className="link" onClick={() => setWriting(false)}>{t("Never mind", "Mejor no")}</button>}
         {hasText && !v.listening && !busy && !reading && <>
           <button className={"link" + (sure ? " danger" : "")} onClick={discard}>{sure ? t("Delete it all?", "¿Borrar todo?") : t("Delete", "Borrar")}</button>
