@@ -1,6 +1,7 @@
 import { shownText } from "../lib/unglue";
 import { useEffect, useMemo, useState } from "react";
 import { moonLines, writeMoonLines } from "../lib/compose";
+import { useShelf } from "../lib/pictures";
 import Moon from "../components/Moon";
 import type { Entry } from "../lib/db";
 import { lunarCycle } from "../lib/sky";
@@ -14,6 +15,7 @@ const kept = { q: "", show: "all" as Show, flipped: new Set<string>(), all: new 
 
 // Entries in chapters, one per lunar cycle (new moon to new moon), newest first; days inside each chapter.
 export default function Entries({ entries, total, whole }: { entries: Entry[]; total: number; whole: boolean }) {
+  const shelf = useShelf();
   const [q, setQ] = useState(kept.q);
   const [show, setShow] = useState<Show>(kept.show);
   const [flipped, setFlipped] = useState(kept.flipped);
@@ -77,6 +79,7 @@ export default function Entries({ entries, total, whole }: { entries: Entry[]; t
     <main className="page entries">
       <p className="lab">{total === 1 ? t("1 entry", "1 entrada") : t(`${total} entries`, `${total} entradas`)}</p>
       <h1>{t("Entries", "Entradas")}</h1>
+      {shelf && entries.length > 0 && <a className="link sticker-link" href="#stickers">{t("Stickers and collages ›", "Stickers y collages ›")}</a>}
       {entries.length === 0 ? (
         <div className="empty">
           <p>{t("Nothing yet. I'm listening.", "Nada todavía. Te escucho.")}</p>

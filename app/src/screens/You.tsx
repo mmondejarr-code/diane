@@ -4,6 +4,7 @@ import { isAdmin } from "../lib/library";
 import { faceIdAvailable, lockOff, lockSettings, setLock } from "../lib/lock";
 import { deleteEverything, exportAll, signOut, unsaved, type Profile } from "../lib/db";
 import { placeChoice, setPlaceChoice } from "../lib/compose";
+import { exportShelf, forgetLocalPictures } from "../lib/pictures";
 import { SIGNS } from "../lib/sky";
 import { locale, setUi, sign as signName, t, ui } from "../lib/i18n";
 import { setTheme, theme, type Theme } from "../lib/theme";
@@ -38,7 +39,7 @@ export default function You({ profile, onEditBirth }: { profile: Profile; onEdit
     setErr(null); setSaving(true);
     try {
       const name = `diane-${new Date().toLocaleDateString("en-CA")}.json`; // today, here
-      const file = new File([JSON.stringify(await exportAll(), null, 2)], name, { type: "application/json" });
+      const file = new File([JSON.stringify({ ...(await exportAll()), ...(await exportShelf()) }, null, 2)], name, { type: "application/json" });
       // On a phone, the share sheet: save it to Files or send it wherever you like. If it's refused, a plain download.
       if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
         try { await navigator.share({ files: [file] }); return; } catch (e: any) { if (e?.name === "AbortError") return; }
@@ -57,7 +58,7 @@ export default function You({ profile, onEditBirth }: { profile: Profile; onEdit
     if (typed.trim().toLowerCase() !== word) return setErr(t(`Nothing was deleted: the word was "${word}".`, `No se borró nada: la palabra era "${word}".`));
     setErr(null);
     const e = await deleteEverything();
-    if (e) setErr(e); else { location.hash = ""; location.reload(); }
+    if (e) setErr(e); else { forgetLocalPictures(); location.hash = ""; location.reload(); }
   }
 
   const seg = <T extends string>(now: T, opts: [T, string][], pick: (k: T) => void, label: string) => (

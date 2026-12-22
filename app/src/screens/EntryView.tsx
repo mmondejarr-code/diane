@@ -1,5 +1,7 @@
 import { useState } from "react";
 import Moon from "../components/Moon";
+import Photos from "../components/Photos";
+import { deletePhotosOf } from "../lib/pictures";
 import Thread from "../components/Thread";
 import { shownText } from "../lib/unglue";
 import { deleteEntry, updateEntry, type Entry, type Profile } from "../lib/db";
@@ -64,7 +66,7 @@ export default function EntryView({ entry, entries, profile, back, onPatch, onDe
 
   async function remove() {
     if (!confirm(t("Delete this entry? This can't be undone.", "¿Borrar esta entrada? No se puede deshacer."))) return;
-    try { await deleteEntry(entry.id); forgetFrom(entry.id, entry.created_at); onDelete(entry.id); } catch { alert(t("It didn't delete. Try again.", "No se borró, inténtalo otra vez.")); }
+    try { await deletePhotosOf(entry.id); await deleteEntry(entry.id); forgetFrom(entry.id, entry.created_at); onDelete(entry.id); } catch { alert(t("It didn't delete. Try again.", "No se borró, inténtalo otra vez.")); }
   }
 
   return (
@@ -83,6 +85,7 @@ export default function EntryView({ entry, entries, profile, back, onPatch, onDe
       ) : (
         <p className="text big">{shownText(entry)}</p>
       )}
+      <Photos entry={entry.id} />
       <Thread entry={entry} profile={profile} onPatch={onPatch} />
 
       <section className="block night">

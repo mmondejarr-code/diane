@@ -3,6 +3,8 @@ import { flushSync } from "react-dom";
 import { shownText } from "../lib/unglue";
 import { glide } from "../lib/motion";
 import Mirror from "./Mirror";
+import Photos from "./Photos";
+import { deletePhotosOf } from "../lib/pictures";
 import Thread from "./Thread";
 import LangSwitch from "./LangSwitch";
 import { useVoice, canListen } from "../lib/voice";
@@ -31,7 +33,7 @@ export default function Capture({ kind, profile, entries, onSaved, onPatch, onDe
   }
   async function removeSaved() {
     if (!last || !confirm(t("Delete this entry? This can't be undone.", "¿Borrar esta entrada? No se puede deshacer."))) return;
-    try { await deleteEntry(last.id); forgetFrom(last.id, last.created_at); onDeleted(last.id); setLastId(null); }
+    try { await deletePhotosOf(last.id); await deleteEntry(last.id); forgetFrom(last.id, last.created_at); onDeleted(last.id); setLastId(null); }
     catch { alert(t("It didn't delete. Try again.", "No se borró, inténtalo otra vez.")); }
   }
 
@@ -133,6 +135,7 @@ export default function Capture({ kind, profile, entries, onSaved, onPatch, onDe
       )}
       {last && !busy && <button className="link quiet-del" onClick={removeSaved}>{t("Delete entry", "Borrar entrada")}</button>}
       {last && <Thread key={last.id} entry={last} profile={profile} onPatch={onPatch} dark={dark} />}
+      {last && <Photos entry={last.id} />}
       {last && asksPlace && (
         <aside className="note where" role="group">
           <p className="lab accent">{t("One question, once", "Una pregunta, una sola vez")}</p>

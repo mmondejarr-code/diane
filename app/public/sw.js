@@ -39,7 +39,7 @@ self.addEventListener("fetch", (ev) => {
     return;
   }
   // Files whose name changes when they do, and pictures that never change: the kept one first.
-  const mine = url.origin === location.origin && /^\/(assets|plants|tarot|icons)\//.test(url.pathname);
+  const mine = url.origin === location.origin && /^\/(assets|plants|tarot|icons|cutout)\//.test(url.pathname);
   const type = url.host === "fonts.googleapis.com" || url.host === "fonts.gstatic.com";
   if (mine || type) ev.respondWith(caches.match(req, ANY).then((hit) => hit ?? fetch(req).then((r) => keep(req, r))));
 });

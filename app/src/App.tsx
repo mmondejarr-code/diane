@@ -11,6 +11,9 @@ import Patterns from "./screens/Patterns";
 import You from "./screens/You";
 import Library from "./screens/Library";
 import NewPassword from "./screens/NewPassword";
+import Photo from "./screens/Photo";
+import Stickers, { CollageEditor } from "./screens/Stickers";
+import { loadShelf } from "./lib/pictures";
 import Later, { LetterView } from "./screens/Later";
 import { listLetters, type Letter } from "./lib/letters";
 import Lock from "./screens/Lock";
@@ -22,7 +25,7 @@ import { adoptOldKeys, setDeviceUser } from "./lib/device";
 import { t } from "./lib/i18n";
 
 const byDate = (xs: Entry[]) => [...xs].sort((a, b) => b.created_at.localeCompare(a.created_at));
-const ROUTES = /^(today|dream|entries|entry\/.+|patterns(\/.*)?|later(\/.+)?|you|library)$/;
+const ROUTES = /^(today|dream|entries|entry\/.+|patterns(\/.*)?|later(\/.+)?|stickers|photo\/.+|collage\/.+|you|library)$/;
 const route = () => { const r = location.hash.slice(1); return ROUTES.test(r) ? r : "today"; };
 
 // A sign-in or password link that failed comes back with the reason in the address. Say it in words and clean the address.
@@ -78,6 +81,7 @@ export default function App() {
       const [p, e] = await Promise.all([getProfile(), firstPage(), listLetters().then((x) => { found = x; }).catch(() => {})]);
       setLetters(found);
       if (quiet && changes.current !== before) return;
+      if (who.current !== u.id || !quiet) loadShelf().catch((e) => console.warn(e));
       who.current = u.id;
       setProfile(p); setEntries(e.entries); setTotal(e.total); setUser(u); setBoot("ready");
       const more = e.total > e.entries.length;
@@ -116,7 +120,7 @@ export default function App() {
       // Coming back from an entry or a pattern, the list is where you left it. Anywhere else starts at the top.
       const back = (from.startsWith("entry/") && (to === "entries" || to.startsWith("patterns"))) || (from.startsWith("patterns/") && to.length < from.length && from.startsWith(to));
       landing.current = back ? scrolls.current.get(to) ?? 0 : 0;
-      if (to.startsWith("entry/") && !from.startsWith("entry/")) cameFrom.current = from;
+      if (to.startsWith("entry/") && !/^(entry|photo)\//.test(from)) cameFrom.current = from;
       document.documentElement.removeAttribute("data-lift");
       setAt(to);
     };
@@ -180,7 +184,7 @@ export default function App() {
   const gone = (id: string) => { changes.current++; deleted.current.add(id); setEntries((xs) => xs.filter((x) => x.id !== id)); };
   const removed = (id: string) => { gone(id); location.hash = "entries"; };
   const open = at.startsWith("entry/") ? entries.find((e) => e.id === at.slice(6)) : undefined;
-  const tab = at.startsWith("entry/") ? (cameFrom.current.startsWith("patterns") ? "patterns" : "entries") : at.startsWith("patterns") ? "patterns" : at.startsWith("later") ? "today" : at;
+  const tab = at.startsWith("entry/") ? (cameFrom.current.startsWith("patterns") ? "patterns" : "entries") : at.startsWith("patterns") ? "patterns" : at.startsWith("later") ? "today" : /^(stickers|photo|collage)/.test(at) ? "entries" : at;
   const changeLetters = (f: (xs: Letter[]) => Letter[]) => { changes.current++; setLetters((xs) => f(xs ?? [])); };
   const origin = cameFrom.current.startsWith("patterns/") ? { href: "#" + cameFrom.current, label: t("Pattern", "Patrón") } : { href: "#entries", label: t("Entries", "Entradas") };
   const me = <a className={"me" + (at === "you" || at === "library" ? " on" : "")} href={at === "you" ? "#today" : "#you"} aria-label={t("Settings", "Ajustes")}>{profile.name.trim()[0]?.toUpperCase() ?? "·"}</a>;
@@ -192,6 +196,9 @@ export default function App() {
       {open && <EntryView key={open.id} entry={open} entries={entries} profile={profile} back={origin} onPatch={patch} onDelete={removed} />}
       {at.startsWith("entry/") && !open && !whole && <main className="page"><p className="sub">{t("One moment…", "Un momento…")}</p></main>}
       {at.startsWith("entry/") && !open && whole && <main className="page"><p className="sub">{t("That entry isn't here anymore.", "Esa entrada ya no está.")}</p><a className="link" href="#entries">‹ {t("Entries", "Entradas")}</a></main>}
+      {at === "stickers" && <Stickers />}
+      {at.startsWith("photo/") && <Photo key={at} id={at.slice(6)} />}
+      {at.startsWith("collage/") && <CollageEditor key={at} id={at.slice(8)} />}
       {at === "later" && letters && <Later letters={letters} profile={profile} onChange={changeLetters} />}
       {at.startsWith("later/") && letters && <LetterView key={at} letter={letters.find((l) => l.id === at.slice(6))} onChange={changeLetters} />}
       {at.startsWith("later") && !letters && <main className="page"><p className="sub">{t("I can't reach your notes right now.", "Ahorita no alcanzo tus notas.")}</p><a className="link" href="#today">‹ {t("Today", "Hoy")}</a></main>}
