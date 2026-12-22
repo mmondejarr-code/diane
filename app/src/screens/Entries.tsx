@@ -9,7 +9,7 @@ import { locale, phase, sign, t } from "../lib/i18n";
 type Show = "all" | "day" | "dream" | "asked";
 
 // Entries in chapters, one per lunar cycle (new moon to new moon), newest first; days inside each chapter.
-export default function Entries({ entries }: { entries: Entry[] }) {
+export default function Entries({ entries, total, whole }: { entries: Entry[]; total: number; whole: boolean }) {
   const [q, setQ] = useState("");
   const [show, setShow] = useState<Show>("all");
   const [opened, setOpened] = useState<Set<string>>(new Set());
@@ -54,6 +54,7 @@ export default function Entries({ entries }: { entries: Entry[] }) {
   // Diane's sentence for each finished moon, written once and kept.
   const [lines, setLines] = useState(moonLines());
   useEffect(() => {
+    if (!whole) return; // a moon half loaded would get half a sentence
     const done = new Map<string, { key: string; title: string; entries: Entry[] }>();
     const today = lunarCycle(new Date()).start.getTime();
     for (const e of entries) {
@@ -63,13 +64,13 @@ export default function Entries({ entries }: { entries: Entry[] }) {
       done.get(key)!.entries.push(e);
     }
     writeMoonLines([...done.values()]).then(setLines).catch(() => {});
-  }, [entries.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [entries.length, whole]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const FILTERS: [Show, string][] = [["all", t("All", "Todo")], ["day", t("Days", "Días")], ["dream", t("Dreams", "Sueños")], ["asked", t("Diane asked", "Diane preguntó")]];
 
   return (
     <main className="page entries">
-      <p className="lab">{t(`${entries.length} entries`, `${entries.length} entradas`)}</p>
+      <p className="lab">{total === 1 ? t("1 entry", "1 entrada") : t(`${total} entries`, `${total} entradas`)}</p>
       <h1>{t("Entries", "Entradas")}</h1>
       {entries.length === 0 ? (
         <div className="empty">
@@ -84,7 +85,8 @@ export default function Entries({ entries }: { entries: Entry[] }) {
               {FILTERS.map(([k, label]) => <button key={k} className={show === k ? "on" : ""} onClick={() => setShow(k)}>{label}</button>)}
             </div>
           </div>
-          {chapters.length === 0 && <p className="sub">{t("Nothing matches.", "No hay nada con eso.")}</p>}
+          {!whole && <p className="sub">{t("Fetching the older ones…", "Voy por las más antiguas…")}</p>}
+          {whole && chapters.length === 0 && <p className="sub">{t("Nothing matches.", "No hay nada con eso.")}</p>}
           {chapters.map((ch, ci) => {
             // This moon is open; older moons fold to one line, unless you're searching or you open them.
             const isOpen = ch.now || (ci === 0 && !chapters.some((c) => c.now)) || q.trim() !== "" || opened.has(ch.key);

@@ -23,6 +23,7 @@ const NEED = 12;
 const date = (iso: string) => new Date(iso).toLocaleDateString(locale, { month: "short", day: "numeric" });
 const credit = <p className="tarot-credit">Tarot de Marseille, Conver 1760, {t("restored by", "restaurado por")} Tarot World Project · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>;
 
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const unescaped = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
 
 // Diane's [[id]] citations become date links to the entry.
@@ -33,8 +34,8 @@ function Cited({ text, byId }: { text: string; byId: Map<string, Entry> }) {
   })}</>;
 }
 
-export default function Patterns({ entries, profile, at }: { entries: Entry[]; profile: Profile | null; at: string }) {
-  const found = useMemo(() => findPatterns(entries, profile?.chart), [entries, profile?.chart]);
+export default function Patterns({ entries, profile, at, whole }: { whole: boolean; entries: Entry[]; profile: Profile | null; at: string }) {
+  const found = useMemo(() => (whole ? findPatterns(entries, profile?.chart) : { waking: [], dream: [], bridge: [] }), [entries, profile?.chart, whole]);
   const all = [...found.waking, ...found.dream, ...found.bridge];
   const [named, setNamed] = useState<Record<string, Named>>(namedPatterns());
   const [busy, setBusy] = useState(false);
@@ -51,8 +52,14 @@ export default function Patterns({ entries, profile, at }: { entries: Entry[]; p
     setBusy(false);
   }
   // Read automatically when there's something new, once there are already readings to show while waiting.
-  useEffect(() => { if (todo.length && Object.keys(named).length && entries.length >= NEED) read(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (whole && todo.length && Object.keys(named).length && entries.length >= NEED) read(); }, [whole]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (!whole) return (
+    <main className="page patterns">
+      <h1>{t("Patterns", "Patrones")}</h1>
+      <p className="reading-wait">{t("Gathering the whole journal before I count.", "Junto todo el diario antes de contar.")}</p>
+    </main>
+  );
   if (entries.length < NEED) return (
     <main className="page patterns">
       <p className="lab">{t(`${entries.length} of ${NEED} entries`, `${entries.length} de ${NEED} entradas`)}</p>
@@ -98,7 +105,7 @@ export default function Patterns({ entries, profile, at }: { entries: Entry[]; p
               <a key={p.id} className="pat" href={"#patterns/" + encodeURIComponent(p.id)}>
                 <img src={`/plants/${plant}.webp`} alt="" width={64} height={102} />
                 <div>
-                  <p className="pn">{n?.title ?? p.shown}<span>{TREND[p.trend]}</span></p>
+                  <p className="pn">{n?.title ?? cap(p.shown)}<span>{TREND[p.trend]}</span></p>
                   {n && <p className="pr">{n.reading}</p>}
                   <p className="pm"><span>{kind === "waking" ? t(`${p.count} entries`, `${p.count} entradas`) : t(`${p.count} dreams`, `${p.count} sueños`)}</span>
                     {n?.key ? <span className="key">✦ {n.key}</span> : <span>{DOTS[p.strength]}</span>}</p>
@@ -114,7 +121,7 @@ export default function Patterns({ entries, profile, at }: { entries: Entry[]; p
         <div className="finds">
           {skyFinds.map(({ p, f }) => (
             <a key={p.id + f.label} className="fd" href={"#patterns/" + encodeURIComponent(p.id)}>
-              <p className="ft">{named[p.id]?.title ?? p.shown}<span className="st"><em>{DOTS[f.strength]}</em>{strengthWord(f.strength)}</span></p>
+              <p className="ft">{named[p.id]?.title ?? cap(p.shown)}<span className="st"><em>{DOTS[f.strength]}</em>{strengthWord(f.strength)}</span></p>
               <p>{f.text}.</p>
             </a>
           ))}
@@ -133,7 +140,7 @@ function PatternPage({ p, n, entries, byId }: { p: Pattern; n?: Named; entries: 
     <main className="page patterns pattern">
       <a className="link back" href="#patterns">‹ {t("Patterns", "Patrones")}</a>
       <p className="plant">{plant[0]} · {plant[1]}</p>
-      <h1>{n?.title ?? p.shown}</h1>
+      <h1>{n?.title ?? cap(p.shown)}</h1>
       <p className="status">{p.kind === "waking" ? t(`In ${p.count} of ${p.pool} day entries`, `En ${p.count} de ${p.pool} entradas de día`) : t(`In ${p.count} of ${p.pool} dreams`, `En ${p.count} de ${p.pool} sueños`)} · {TREND[p.trend]}</p>
       {n && <p className="pread">{n.reading}</p>}
 

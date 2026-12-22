@@ -50,7 +50,7 @@ function moonCountdown(full: string, fresh: string, now: Date) {
   return n <= 0 ? t(`${name} tonight`, `${name} esta noche`) : n === 1 ? t(`${name} tomorrow`, `${name} mañana`) : t(`${name} in ${n} days`, `${name} en ${n} días`);
 }
 
-export default function Today({ profile, entries, onSaved, onPatch, onDeleted, notice, onNotice }: { notice?: string | null; onNotice?: () => void; profile: Profile | null; entries: Entry[]; onSaved: (e: Entry) => void; onPatch: Patch; onDeleted: (id: string) => void }) {
+export default function Today({ profile, entries, whole, onSaved, onPatch, onDeleted, notice, onNotice }: { notice?: string | null; onNotice?: () => void; profile: Profile | null; entries: Entry[]; whole: boolean; onSaved: (e: Entry) => void; onPatch: Patch; onDeleted: (id: string) => void }) {
   const now = new Date();
   const s = skyAt(now, profile?.chart);
   const h = now.getHours();
@@ -73,10 +73,10 @@ export default function Today({ profile, entries, onSaved, onPatch, onDeleted, n
   // Now and then she leaves a note of her own, about something she noticed.
   const [note, setNote] = useState<string | null>(currentNote());
   useEffect(() => {
-    if (!profile) return;
+    if (!profile || !whole) return;
     const finds = () => { const f = findPatterns(entries, profile.chart); return [...f.waking, ...f.dream, ...f.bridge].flatMap((p) => p.findings.filter((x) => x.strength >= 2).map((x) => `${p.shown}: ${x.text} (${strengthWord(x.strength)})`)).slice(0, 6); };
     maybeNote(entries, finds, profile.name.trim().split(/\s+/)[0]).then(setNote).catch(() => {});
-  }, [entries.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [entries.length, whole]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <main className="page today">
       <Capture kind="day" profile={profile} entries={entries} onPatch={onPatch} onSaved={onSaved} onDeleted={onDeleted} head={<>

@@ -35,6 +35,7 @@ Alongside the reply, read the new entry, including the user's answers in its con
 - places: places mentioned ("office", "beach", "Oaxaca").
 - body: body parts or sensations ("jaw", "headache", "slept badly").
 - symbols: for dreams only, key images in English ("water", "house", "teeth falling"); empty for day entries.
+- spanish: for every theme, body word and symbol you noted in English, that word and its everyday Spanish ({"en": "grief", "es": "duelo"}).
 - language: the language code(s) of the entry, like "es", "en" or "es+en".`;
 
 const Signals = z.object({
@@ -42,7 +43,8 @@ const Signals = z.object({
   energy: z.number().int().transform((n) => Math.max(-2, Math.min(2, n))),
   themes: z.array(z.string()), people: z.array(z.string()), places: z.array(z.string()),
   body: z.array(z.string()), symbols: z.array(z.string()), language: z.string(),
-});
+  spanish: z.array(z.object({ en: z.string(), es: z.string() })).catch([]),
+}).transform(({ spanish, ...s }) => ({ ...s, es: Object.fromEntries(spanish.map((x) => [x.en.trim().toLowerCase(), x.es.trim()])) as Record<string, string> }));
 const Out = z.object({ reply: z.string(), asks: z.boolean(), signals: Signals });
 const MAX_QUESTIONS = 3;
 const strings = { type: "array", items: { type: "string" } };
@@ -53,8 +55,8 @@ const schema = {
     asks: { type: "boolean" },
     signals: {
       type: "object", additionalProperties: false,
-      required: ["mood", "energy", "themes", "people", "places", "body", "symbols", "language"],
-      properties: { mood: { type: "integer" }, energy: { type: "integer" }, themes: strings, people: strings, places: strings, body: strings, symbols: strings, language: { type: "string" } },
+      required: ["mood", "energy", "themes", "people", "places", "body", "symbols", "language", "spanish"],
+      properties: { mood: { type: "integer" }, energy: { type: "integer" }, themes: strings, people: strings, places: strings, body: strings, symbols: strings, language: { type: "string" }, spanish: { type: "array", items: { type: "object", additionalProperties: false, required: ["en", "es"], properties: { en: { type: "string" }, es: { type: "string" } } } } },
     },
   },
 };

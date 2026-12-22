@@ -13,7 +13,7 @@ import Library from "./screens/Library";
 import NewPassword from "./screens/NewPassword";
 import Lock from "./screens/Lock";
 import { lockSettings } from "./lib/lock";
-import { currentUser, getProfile, listEntries, supabase, type Entry, type Profile } from "./lib/db";
+import { currentUser, getProfile, allEntries, firstPage, supabase, type Entry, type Profile } from "./lib/db";
 import { catchUp, type Patch } from "./lib/compose";
 import { adoptOldKeys, setDeviceUser } from "./lib/device";
 import { t } from "./lib/i18n";
@@ -46,6 +46,9 @@ export default function App() {
   const [notice, setNotice] = useState(linkTrouble);
   const [, setHour] = useState(hourKey());
   const [user, setUser] = useState<{ id: string } | null>(null);
+  const [total, setTotal] = useState(0);       // how many entries there are, loaded or not
+  const [whole, setWhole] = useState(false);   // every entry is here
+  const deleted = useRef(new Set<string>());
   const who = useRef<string | null>(null);     // whose entries are on screen
   const changes = useRef(0);                   // counts local changes, so a slow refresh never undoes one
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -66,12 +69,30 @@ export default function App() {
       const u = await currentUser();
       if (!u) { who.current = null; setDeviceUser(null); adoptOldKeys(); setUser(null); setProfile(null); setEntries([]); setBoot("ready"); return; }
       setDeviceUser(u.id); adoptOldKeys();
-      const [p, e] = await Promise.all([getProfile(), listEntries()]);
+      const [p, e] = await Promise.all([getProfile(), firstPage()]);
       if (quiet && changes.current !== before) return;
       who.current = u.id;
-      setProfile(p); setEntries(e); setUser(u); setBoot("ready");
-      if (!caught.current) { caught.current = true; catchUp(e, p, patch); }
+      setProfile(p); setEntries(e.entries); setTotal(e.total); setUser(u); setBoot("ready");
+      const more = e.total > e.entries.length;
+      setWhole(!more);
+      if (more) fetchRest(e.entries);
+      if (!caught.current) { caught.current = true; catchUp(e.entries, p, patch); }
     } catch (e) { console.error(e); if (!quiet) setBoot("error"); }
+  }
+
+  // The rest of a long journal arrives behind the first page. What changed or was deleted here meanwhile stays that way.
+  async function fetchRest(first: Entry[], tries = 0) {
+    const me = who.current;
+    try {
+      const all = await allEntries(first);
+      if (who.current !== me) return;
+      const had = new Set(first.map((e) => e.id));
+      setEntries((now) => byDate([...now, ...all.filter((e) => !had.has(e.id) && !now.some((x) => x.id === e.id) && !deleted.current.has(e.id))]));
+    } catch (e) {
+      console.error(e);
+      if (tries < 3) { setTimeout(() => who.current === me && fetchRest(first, tries + 1), 5000 * (tries + 1)); return; }
+    }
+    setWhole(true); // after the last try, better the newest entries than nothing
   }
 
   useEffect(() => {
@@ -140,20 +161,21 @@ export default function App() {
   if (!profile || editing) return shell("up", <Onboarding initial={profile} onDone={(p) => { setProfile(p); setEditing(false); location.hash = "today"; }} onCancel={profile ? () => setEditing(false) : undefined} />);
 
   const saved = (e: Entry) => { changes.current++; setEntries((xs) => byDate([e, ...xs.filter((x) => x.id !== e.id)])); };
-  const gone = (id: string) => { changes.current++; setEntries((xs) => xs.filter((x) => x.id !== id)); };
+  const gone = (id: string) => { changes.current++; deleted.current.add(id); setEntries((xs) => xs.filter((x) => x.id !== id)); };
   const removed = (id: string) => { gone(id); location.hash = "entries"; };
   const open = at.startsWith("entry/") ? entries.find((e) => e.id === at.slice(6)) : undefined;
   const tab = at.startsWith("entry/") || at === "you" || at === "library" ? "entries" : at.startsWith("patterns") ? "patterns" : at;
   const me = <a className={"me" + (at === "you" || at === "library" ? " on" : "")} href={at === "you" ? "#today" : "#you"} aria-label={t("Settings", "Ajustes")}>{profile.name.trim()[0]?.toUpperCase() ?? "·"}</a>;
   return shell(sheetFor(at), (
     <>
-      {at === "today" && <Today notice={notice} onNotice={() => setNotice(null)} profile={profile} entries={entries} onSaved={saved} onPatch={patch} onDeleted={gone} />}
+      {at === "today" && <Today notice={notice} onNotice={() => setNotice(null)} whole={whole} profile={profile} entries={entries} onSaved={saved} onPatch={patch} onDeleted={gone} />}
       {at === "dream" && <Dream profile={profile} entries={entries} onSaved={saved} onPatch={patch} onDeleted={gone} />}
-      {at === "entries" && <Entries entries={entries} />}
+      {at === "entries" && <Entries entries={entries} total={whole ? entries.length : Math.max(total, entries.length)} whole={whole} />}
       {open && <EntryView key={open.id} entry={open} entries={entries} profile={profile} onPatch={patch} onDelete={removed} />}
-      {at.startsWith("entry/") && !open && <main className="page"><p className="sub">{t("That entry isn't here anymore.", "Esa entrada ya no está.")}</p><a className="link" href="#entries">‹ {t("Entries", "Entradas")}</a></main>}
+      {at.startsWith("entry/") && !open && !whole && <main className="page"><p className="sub">{t("One moment…", "Un momento…")}</p></main>}
+      {at.startsWith("entry/") && !open && whole && <main className="page"><p className="sub">{t("That entry isn't here anymore.", "Esa entrada ya no está.")}</p><a className="link" href="#entries">‹ {t("Entries", "Entradas")}</a></main>}
       {at === "you" && <You profile={profile} onEditBirth={() => { setEditing(true); window.scrollTo(0, 0); }} />}
-      {at.startsWith("patterns") && <Patterns entries={entries} profile={profile} at={at} />}
+      {at.startsWith("patterns") && <Patterns entries={entries} whole={whole} profile={profile} at={at} />}
       {at === "library" && <Library />}
     </>
   ), <>{me}<Nav at={tab} dark={at === "dream"} /></>);

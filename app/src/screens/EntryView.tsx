@@ -6,7 +6,7 @@ import { deleteEntry, updateEntry, type Entry, type Profile } from "../lib/db";
 import { forgetFrom, readSignals, redate, type Patch } from "../lib/compose";
 import { transitsTo } from "../lib/sky";
 import { PHASE_INVITES, ASPECT_MEANS } from "../lib/tradition";
-import { aspect, locale, phase, planet, sign, t, ui } from "../lib/i18n";
+import { aspect, locale, phase, planet, sign, t, ui, weather } from "../lib/i18n";
 import { eclipseText } from "./Today";
 
 const PHASE_INVITES_ES: Record<string, string> = {
@@ -42,7 +42,7 @@ export default function EntryView({ entry, entries, profile, onPatch, onDelete }
   const same = entries.filter((e) => e.sky.phase === s.phase);
   const withMood = (xs: Entry[]) => xs.filter((e) => e.signals).map((e) => e.signals!.mood);
   const inPhase = withMood(same), rest = withMood(entries.filter((e) => e.sky.phase !== s.phase));
-  let record = t(`${same.length} of your ${entries.length} entries were written under a ${s.phase.toLowerCase()}.`, `${same.length} de tus ${entries.length} entradas se escribieron bajo ${phase(s.phase).toLowerCase()}.`);
+  let record = entries.length === 1 ? t(`This is your first entry, under a ${s.phase.toLowerCase()}.`, `Esta es tu primera entrada, bajo ${phase(s.phase).toLowerCase()}.`) : t(`${same.length} of your ${entries.length} entries ${same.length === 1 ? "was" : "were"} written under a ${s.phase.toLowerCase()}.`, `${same.length} de tus ${entries.length} entradas ${same.length === 1 ? "se escribió" : "se escribieron"} bajo ${phase(s.phase).toLowerCase()}.`);
   if (inPhase.length >= 3 && rest.length >= 3) {
     const d = avg(inPhase) - avg(rest);
     record += Math.abs(d) < 0.3 ? t(" Your mood in them is about the same as the rest.", " Tu ánimo en ellas es más o menos igual que en las demás.") : t(` Your mood in them runs ${d > 0 ? "higher" : "lower"} than the rest (${avg(inPhase).toFixed(1)} against ${avg(rest).toFixed(1)}, on a scale from -2 to 2).`, ` Tu ánimo en ellas va más ${d > 0 ? "alto" : "bajo"} que en las demás (${avg(inPhase).toFixed(1)} contra ${avg(rest).toFixed(1)}, en una escala de -2 a 2).`);
@@ -103,7 +103,7 @@ export default function EntryView({ entry, entries, profile, onPatch, onDelete }
 
       {(entry.place?.name || entry.weather) && (
         <section className="block"><h3>{t("Where", "Dónde")}</h3>
-          <p>{[entry.place?.name, entry.weather && `${entry.weather.tempC}°, ${entry.weather.label}`].filter(Boolean).join(" · ")}</p>
+          <p>{[entry.place?.name, entry.weather && `${entry.weather.tempC}°, ${weather(entry.weather.label)}`].filter(Boolean).join(" · ")}</p>
         </section>
       )}
 

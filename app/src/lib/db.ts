@@ -42,6 +42,7 @@ export interface Signals {
   body: string[];
   symbols: string[]; // dream symbols, empty for day entries
   language: string;  // e.g. "es", "en", "es+en"
+  es?: Record<string, string>; // the English words above, in Spanish, for the screen
 }
 
 export interface Profile {
@@ -112,7 +113,28 @@ export async function saveProfile(p: Profile) {
   if (error) throw error;
 }
 
-export async function listEntries(limit = 200): Promise<Entry[]> {
+// The newest entries, and how many there are in all.
+export const PAGE = 200;
+export async function firstPage(): Promise<{ entries: Entry[]; total: number }> {
+  if (demo) { const all = ls.get<Entry[]>("entries", []); return { entries: all.slice(0, PAGE), total: all.length }; }
+  const { data, error, count } = await supabase!.from("entries").select("*", { count: "exact" }).order("created_at", { ascending: false }).order("id").range(0, PAGE - 1).abortSignal(cap());
+  if (error) throw error;
+  return { entries: data as Entry[], total: count ?? data.length };
+}
+// Every entry, a page at a time: the database hands over only so many at once, and says nothing when it stops short.
+export async function allEntries(from: Entry[] = []): Promise<Entry[]> {
+  if (demo) return ls.get<Entry[]>("entries", []);
+  const got = new Map(from.map((e) => [e.id, e]));
+  for (let at = from.length; ;) {
+    const { data, error } = await supabase!.from("entries").select("*").order("created_at", { ascending: false }).order("id").range(at, at + 499).abortSignal(cap());
+    if (error) throw error;
+    for (const e of data as Entry[]) got.set(e.id, e);
+    if (!data.length) return [...got.values()];
+    at += data.length;
+  }
+}
+
+export async function listEntries(limit: number): Promise<Entry[]> {
   if (demo) return ls.get<Entry[]>("entries", []).slice(0, limit);
   const { data, error } = await supabase!.from("entries").select("*").order("created_at", { ascending: false }).limit(limit).abortSignal(cap());
   if (error) throw error;
@@ -153,8 +175,10 @@ export async function deleteEntry(id: string) {
 
 // Everything Diane holds about this person, as one file.
 export async function exportAll() {
-  const [profile, entries] = await Promise.all([getProfile(), listEntries(100000)]);
-  return { exported_at: new Date().toISOString(), profile, entries };
+  const [profile, entries] = await Promise.all([getProfile(), allEntries()]);
+  // Her readings, the conversations about patterns and the notes live on this device; they're yours too.
+  const on_this_device = Object.fromEntries(device.keys().map((k) => [k, device.get<unknown>(k, null)]));
+  return { exported_at: new Date().toISOString(), profile, entries, on_this_device };
 }
 
 // Deletes the account and everything in it. With Supabase this goes through the server, which holds the admin key.

@@ -1,11 +1,12 @@
 import type { Place, Weather } from "./db";
+import { ui } from "./i18n";
 
 // Nothing here may hang: every request gives up after four seconds.
 const get = (url: string) => fetch(url, { signal: AbortSignal.timeout(4000) });
 
 // Open-Meteo (no key) for place search and weather; BigDataCloud (no key) for the name of where you are.
 export async function searchPlace(q: string): Promise<Place[]> {
-  const r = await get(`https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&name=${encodeURIComponent(q)}`);
+  const r = await get(`https://geocoding-api.open-meteo.com/v1/search?count=6&language=${ui}&name=${encodeURIComponent(q)}`);
   const j = await r.json();
   return (j.results ?? []).map((x: any) => ({
     name: [x.name, x.admin1, x.country].filter(Boolean).join(", "),
@@ -25,7 +26,7 @@ export function here(): Promise<{ lat: number; lon: number } | null> {
 
 export async function placeName(lat: number, lon: number): Promise<string> {
   try {
-    const r = await get(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
+    const r = await get(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=${ui}`);
     const j = await r.json();
     return [j.city || j.locality, j.countryName].filter(Boolean).join(", ");
   } catch { return ""; }
