@@ -13,15 +13,18 @@ export default function Onboarding({ initial, onDone, onCancel }: { initial?: Pr
   const [q, setQ] = useState(initial?.birth_place.name ?? "");
   const [place, setPlace] = useState<Place | null>(initial?.birth_place ?? null);
   const [hits, setHits] = useState<Place[]>([]);
+  const [none, setNone] = useState<"none" | "down" | null>(null);
   const [chart, setChart] = useState<Chart | null>(null);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState(false);
 
   useEffect(() => {
+    setNone(null);
     if (place && q === place.name) return;
     if (q.trim().length < 2) return setHits([]);
-    const t = setTimeout(() => searchPlace(q.split(",")[0]).then(setHits).catch(() => setHits([])), 300);
-    return () => clearTimeout(t);
+    let live = true; // an older search that answers late is ignored
+    const k = setTimeout(() => searchPlace(q).then((xs) => { if (live) { setHits(xs); if (!xs.length) setNone("none"); } }).catch(() => { if (live) { setHits([]); setNone("down"); } }), 300);
+    return () => { live = false; clearTimeout(k); };
   }, [q, place]);
 
   const ready = name.trim() && date && (noTime || time) && place?.tz;
@@ -64,7 +67,8 @@ export default function Onboarding({ initial, onDone, onCancel }: { initial?: Pr
           {!place && hits.length > 0 && (
             <ul className="hits">{hits.map((h) => <li key={h.name + h.lat}><button type="button" onClick={() => { setPlace(h); setQ(h.name); setHits([]); }}>{h.name}</button></li>)}</ul>
           )}
-          {missing && <p className="fine">{missing}</p>}
+          {!place && none && <p className="fine" role="status">{none === "none" ? t("I can't find that city. Try the nearest bigger one.", "No encuentro esa ciudad. Prueba con la más grande que esté cerca.") : t("The city search isn't answering. Try again in a moment.", "La búsqueda de ciudades no contesta. Prueba otra vez en un momento.")}</p>}
+          {missing && !none && <p className="fine">{missing}</p>}
           {err && <p className="err" role="alert">{t("It didn't save. Try again.", "No se guardó, inténtalo otra vez.")}</p>}
           <button className="btn" disabled={!ready || saving}>{saving ? t("Drawing your sky…", "Dibujando tu cielo…") : t("Draw my chart", "Dibuja mi carta")}</button>
           {onCancel && <button type="button" className="link cancel" onClick={onCancel}>{t("Cancel", "Cancelar")}</button>}

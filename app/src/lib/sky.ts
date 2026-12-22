@@ -231,3 +231,9 @@ export function lunarCycle(date: Date): Cycle {
   const c = { start, end, full, fullSign: signOf(longitude("Moon", full)) };
   cycles.set(key, c); return c;
 }
+
+// The next full and new moon counting from the start of today, so tonight's is still tonight's after its exact minute.
+export function turnsFrom(now: Date) {
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return { full: A.SearchMoonPhase(180, day, 40)!.date.toISOString(), fresh: A.SearchMoonPhase(0, day, 40)!.date.toISOString() };
+}

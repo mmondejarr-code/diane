@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { joinPieces } from "./unglue";
 import { device } from "./device";
+import { t } from "./i18n";
 
 // Browser speech-to-text where it exists (Safari, Chrome). Elsewhere the keyboard's own mic does the job.
 const SR: any = typeof window !== "undefined" && ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
@@ -18,10 +19,13 @@ export function setVoiceLang(code: string) { localStorage.setItem("diane:voice",
 // The mirror still breathes while listening there; it just doesn't follow the volume.
 const APPLE_TOUCH = typeof navigator !== "undefined" && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
 let meter: { stop: () => void } | null = null;
+let meterRun = 0;
 async function startMeter() {
+  const run = ++meterRun;
   if (APPLE_TOUCH || localStorage.getItem("diane:meter") === "off" || !navigator.mediaDevices?.getUserMedia) return;
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (run !== meterRun) { stream.getTracks().forEach((x) => x.stop()); return; } // stopped before the microphone opened
     const ctx = new AudioContext();
     const an = ctx.createAnalyser(); an.fftSize = 512;
     ctx.createMediaStreamSource(stream).connect(an);
@@ -36,10 +40,10 @@ async function startMeter() {
       raf = requestAnimationFrame(tick);
     };
     tick();
-    meter = { stop: () => { cancelAnimationFrame(raf); stream.getTracks().forEach((t) => t.stop()); ctx.close(); document.documentElement.style.setProperty("--voice", "0"); } };
+    meter = { stop: () => { cancelAnimationFrame(raf); stream.getTracks().forEach((x) => x.stop()); ctx.close(); document.documentElement.style.setProperty("--voice", "0"); } };
   } catch { /* no meter; listening still works */ }
 }
-function stopMeter() { meter?.stop(); meter = null; }
+function stopMeter() { meterRun++; meter?.stop(); meter = null; }
 
 // Keep the screen awake while listening: when the phone dims and locks, Safari stops the microphone.
 let lock: any = null, wanted = false;
@@ -51,6 +55,7 @@ if (typeof document !== "undefined") document.addEventListener("visibilitychange
 export function useVoice(draft?: string) {
   const [listening, setListening] = useState(false);
   const [settling, setSettling] = useState(false); // stopped, but the recognizer still owes its last words
+  const [trouble, setTrouble] = useState<string | null>(null); // why the microphone isn't working, in words
   const [text, setTextState] = useState(() => (draft ? device.get("draft:" + draft, "") : ""));
   const rec = useRef<any>(null);
   const latest = useRef(text);   // the text so far, for picking up again after Safari stops on its own
@@ -69,13 +74,13 @@ export function useVoice(draft?: string) {
   function listen() {
     const r = new SR();
     r.lang = voiceLang(); r.continuous = true; r.interimResults = true;
-    const base = latest.current ? latest.current.replace(/\s+$/, "") + " " : "";
+    const base = latest.current;
     r.onresult = (ev: any) => {
       if (rec.current !== r) return; // already saved, thrown away, or replaced
       tries.current = 0;
       const parts: string[] = [];
       for (let i = 0; i < ev.results.length; i++) parts.push(ev.results[i][0].transcript);
-      setText(joinPieces([base, ...parts]) + (base && !parts.length ? " " : ""));
+      setText(joinPieces(base, parts));
     };
     r.onstart = () => { if (!meter) startMeter(); wake(); };
     // Safari ends listening after a pause or a hiccup. While you haven't stopped, start again, keeping what was said.
@@ -86,7 +91,13 @@ export function useVoice(draft?: string) {
     };
     r.onerror = (ev: any) => {
       if (ev?.error === "audio-capture" && localStorage.getItem("diane:meter") !== "off") localStorage.setItem("diane:meter", "off");
-      if (ev?.error === "not-allowed" || ev?.error === "service-not-allowed") want.current = false;
+      if (ev?.error === "not-allowed" || ev?.error === "service-not-allowed") {
+        want.current = false;
+        setTrouble(t("I don't have permission to use the microphone. On iPhone: Settings, Apps, Safari, Microphone. Or write it; I read too.", "No tengo permiso para usar el micrófono. En iPhone: Ajustes, Apps, Safari, Micrófono. O escríbelo, que también leo."));
+      } else if (ev?.error === "network" || ev?.error === "language-not-supported") {
+        want.current = false;
+        setTrouble(t("Dictation isn't available right now. Write it; I read too.", "El dictado no está disponible ahora. Escríbelo, que también leo."));
+      }
     };
     rec.current = r; r.start();
   }
@@ -94,7 +105,7 @@ export function useVoice(draft?: string) {
   function start() {
     if (!SR) return false;
     if (settled.current) return true; // a moment: the last words are still arriving
-    want.current = true; tries.current = 0;
+    want.current = true; tries.current = 0; setTrouble(null);
     try { listen(); } catch { want.current = false; rec.current = null; return false; }
     setListening(true);
     return true;
@@ -113,5 +124,5 @@ export function useVoice(draft?: string) {
   // The whole text, last words included.
   async function complete() { await stop(); return latest.current; }
   function reset() { rec.current = null; setText(""); }
-  return { listening, settling, text, setText, start, stop, complete, reset };
+  return { listening, settling, trouble, text, setText, start, stop, complete, reset };
 }

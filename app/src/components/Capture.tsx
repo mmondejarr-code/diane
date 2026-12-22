@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { unglue } from "../lib/unglue";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { shownText } from "../lib/unglue";
+import { glide } from "../lib/motion";
 import Mirror from "./Mirror";
 import Thread from "./Thread";
 import LangSwitch from "./LangSwitch";
 import { useVoice, canListen } from "../lib/voice";
-import { addWhere, askDiane, forgetFrom, saveEntry, type Patch } from "../lib/compose";
+import { addWhere, askDiane, forgetFrom, placeChoice, saveEntry, setPlaceChoice, type Patch } from "../lib/compose";
 import { deleteEntry, type Entry, type Profile } from "../lib/db";
 import { t } from "../lib/i18n";
 
@@ -33,6 +35,13 @@ export default function Capture({ kind, profile, entries, onSaved, onPatch, onDe
     catch { alert(t("It didn't delete. Try again.", "No se borró, inténtalo otra vez.")); }
   }
 
+  const where = (id: string) => addWhere(id).then((p) => p && onPatch(id, p));
+  const [asksPlace, setAsksPlace] = useState(placeChoice() === null);
+  function place(on: boolean) { setPlaceChoice(on); setAsksPlace(false); if (on && last) where(last.id); }
+
+  // The keyboard only opens if the box is there and focused within the same tap.
+  function write() { flushSync(() => setWriting(true)); area.current?.focus(); }
+
   async function save() {
     if (busy) return;
     setBusy(true); setFailed(false); setLastId(null);
@@ -45,7 +54,7 @@ export default function Capture({ kind, profile, entries, onSaved, onPatch, onDe
       v.reset(); setWriting(!canListen); setUnfold(false);
       onSaved(entry);
       askDiane(entry, profile, onPatch);
-      addWhere(entry.id).then((where) => where && onPatch(entry.id, where));
+      if (placeChoice()) where(entry.id);
       setLastId(entry.id);
     } catch (e) { console.error(e); setFailed(true); } // the words stay in the box, and in the draft
     finally { setBusy(false); }
@@ -55,7 +64,7 @@ export default function Capture({ kind, profile, entries, onSaved, onPatch, onDe
     if (v.listening) { v.stop(); return; }
     if (v.settling) return;
     setLastId(null); setFailed(false);
-    if (!v.start()) { setWriting(true); setTimeout(() => area.current?.focus(), 50); }
+    if (!v.start()) write();
   }
 
   // While you speak, keep the newest words in view: the box follows the end of the text.
@@ -65,12 +74,25 @@ export default function Capture({ kind, profile, entries, onSaved, onPatch, onDe
     if (a) a.scrollTop = a.scrollHeight;
     // and the page keeps the end of the box and the "listening" pill above the menu
     const b = pill.current?.getBoundingClientRect();
-    if (b && b.bottom > innerHeight - 90) pill.current!.scrollIntoView({ block: "end", behavior: "smooth" });
+    if (b && b.bottom > innerHeight - 90) pill.current!.scrollIntoView({ block: "end", behavior: glide() });
   }, [v.text, v.listening]);
+  // Once there's something to save, Save is on screen, above the menu (or the keyboard, when it's up).
+  const actions = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (v.listening || !v.text.trim()) return;
+    const k = setTimeout(() => {
+      const b = actions.current?.getBoundingClientRect(), vv = window.visualViewport; if (!b) return;
+      const typing = !!vv && vv.height < innerHeight - 120, over = b.bottom - (typing ? vv!.offsetTop + vv!.height - 8 : innerHeight - 90);
+      if (over > 0) scrollBy({ top: over, behavior: glide() });
+    }, 650); // after the sheet has settled
+    return () => clearTimeout(k);
+  }, [v.listening, !v.text.trim()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hasText = v.text.trim().length > 0;
   // A long telling lifts the sheet: the greeting folds away and the words get the room.
-  const long = v.text.length > 260 && !busy;
+  // Writing does the same from the start, so the box and Save stay above the menu and the keyboard.
+  // And it stays up for her reply: nothing drops back down just because you saved.
+  const long = busy || !!last || v.text.length > 260 || (writing && (canListen || hasText));
   const talking = v.listening || hasText || busy;
   useEffect(() => {
     document.documentElement.toggleAttribute("data-lift", long);
@@ -94,8 +116,10 @@ export default function Capture({ kind, profile, entries, onSaved, onPatch, onDe
         </button>
       )}
       {failed && !busy && <p className="err unsaved" role="alert">{t("It didn't save. Your words are still here; try again.", "No se guardó, inténtalo otra vez. Tus palabras siguen aquí.")}</p>}
-      <div className="row">
-        {!writing && !hasText && !busy && <button className="link" onClick={() => { setWriting(true); setTimeout(() => area.current?.focus(), 50); }}>{t("Write instead", "Mejor escribo")}</button>}
+      {v.trouble && !v.listening && <p className="fine trouble-mic" role="alert">{v.trouble}</p>}
+      <div className="row" ref={actions}>
+        {!writing && !hasText && !busy && <button className="link" onClick={write}>{t("Write instead", "Mejor escribo")}</button>}
+        {writing && canListen && !hasText && !busy && <button className="link" onClick={() => setWriting(false)}>{t("Never mind", "Mejor no")}</button>}
         {hasText && !v.listening && !busy && <>
           <button className={"link" + (sure ? " danger" : "")} onClick={discard}>{sure ? t("Delete it all?", "¿Borrar todo?") : t("Delete", "Borrar")}</button>
           <button className="btn" onClick={save}>{failed ? t("Try again", "Reintentar") : t("Save", "Guardar")}</button>
@@ -103,12 +127,19 @@ export default function Capture({ kind, profile, entries, onSaved, onPatch, onDe
       </div>
       {last && !busy && (
         <button className={"said kept" + (fold ? " folded" : "")} onClick={() => setUnfold(true)} disabled={!fold}>
-          <span>{unglue(said)}</span>
+          <span>{last && shownText(last)}</span>
           {fold && <small>{t(`${words} words · tap to read all`, `${words} palabras · toca para leer todo`)}</small>}
         </button>
       )}
       {last && !busy && <button className="link quiet-del" onClick={removeSaved}>{t("Delete entry", "Borrar entrada")}</button>}
       {last && <Thread key={last.id} entry={last} profile={profile} onPatch={onPatch} dark={dark} />}
+      {last && asksPlace && (
+        <aside className="note where" role="group">
+          <p className="lab accent">{t("One question, once", "Una pregunta, una sola vez")}</p>
+          <p>{t("Shall I note the city and the weather with each entry? Your phone will ask you too. You can change it in Settings.", "¿Anoto también la ciudad y el clima en cada entrada? Tu teléfono también te va a preguntar. Se cambia en Ajustes.")}</p>
+          <div className="row start"><button className="link" onClick={() => place(true)}>{t("Yes, note it", "Sí, anótalo")}</button><button className="link" onClick={() => place(false)}>{t("No", "No")}</button></div>
+        </aside>
+      )}
     </section>
   );
 }

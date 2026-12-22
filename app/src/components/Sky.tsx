@@ -43,6 +43,7 @@ export default function Sky({ initial }: { initial?: string }) {
 
     let W = 0, H = 0;
     const size = () => {
+      if (W === innerWidth) return; // the keyboard or the address bar moved, not the sky
       W = innerWidth; H = safe + 420;
       const r = Math.min(devicePixelRatio || 1, 2);
       cv.width = W * r; cv.height = H * r; cv.style.width = W + "px"; cv.style.height = H + "px";
@@ -63,12 +64,16 @@ export default function Sky({ initial }: { initial?: string }) {
       g.strokeStyle = "rgba(242,217,184,.4)"; g.lineWidth = 0.8; g.beginPath(); g.arc(cx, cy, r + 8, 0, 7); g.stroke();
     };
 
-    let k = initial === "low" ? 0 : 1, raf = 0, t0 = performance.now(), clock = 0, last = t0, n = 0;
+    let k = initial === "low" ? 0 : 1, raf = 0, t0 = performance.now(), clock = 0, last = t0, n = 0, drawnOnce = false;
     const frame = (now: number) => {
       // Full speed for the first minute, then slower and at a third of the frames, to spare the battery.
       const calm = now - t0 > 60e3;
       raf = requestAnimationFrame(frame);
-      if (calm && n++ % 3) return;
+      const sheet = document.documentElement.dataset.sheet ?? "low";
+      const goal = sheet !== "low" || document.documentElement.hasAttribute("data-lift") ? 1 : 0, moving = Math.abs(goal - k) > 0.002;
+      // Covered by the page, nobody is looking; holding still, once a second is plenty. A moving moon always gets every frame.
+      if (!moving && drawnOnce && (scrollY > safe + 330 || (still.matches && now - last < 1000) || (calm && n++ % 3))) return;
+      drawnOnce = true;
       const dt = Math.min(now - last, 100); last = now;
       if (!still.matches) clock += dt * (calm ? 0.4 : 1);
       const ts = clock / 1000;
@@ -80,9 +85,8 @@ export default function Sky({ initial }: { initial?: string }) {
         const a = st.a * (0.65 + 0.35 * Math.sin(ts * st.sp + st.tw));
         g.fillStyle = `rgba(246,231,214,${a.toFixed(3)})`; g.beginPath(); g.arc(x, y, st.r, 0, 7); g.fill();
       }
-      const sheet = document.documentElement.dataset.sheet ?? "low";
-      const up = sheet !== "low" || document.documentElement.hasAttribute("data-lift");
-      k += ((up ? 1 : 0) - k) * (still.matches ? 1 : 0.12);
+      // Eased by time, not by frame: the moon keeps pace with the sheet on any screen.
+      k = still.matches || !moving ? goal : k + (goal - k) * (1 - Math.exp(-dt / 130));
       // The sign's figure, between the moon's label and the mirror; it fades as the sheet rises over it.
       if (tonight.current.moonSign !== drawn) { drawn = tonight.current.moonSign; fig = figurePoints(drawn); }
       if (1 - k > 0.02) {

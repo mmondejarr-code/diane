@@ -41,6 +41,7 @@ export default function Thread({ entry, profile, onPatch, dark }: { entry: Entry
       {failed && <p className="reply quiet">{t("Saved. I can't answer right now, but I have it.", "Guardado. Ahorita no puedo contestar, pero ya lo tengo.")}</p>}
       {waiting && !busy && <button className="link ask-again" onClick={() => wait(askDiane(entry, profile, onPatch))}>{t("Ask Diane to read it", "Pedirle a Diane que la lea")}</button>}
       {unsaved && !busy && <p className="err unsaved" role="alert">{t("It didn't save. Try again.", "No se guardó, inténtalo otra vez.")}</p>}
+      {v.trouble && <p className="fine" role="alert">{v.trouble}</p>}
       {entry.asking && !busy && (
         <div className="answer">
           <textarea value={v.text} readOnly={v.listening || v.settling} onChange={(e) => v.setText(e.target.value)} rows={3} placeholder={t("Your answer…", "Tu respuesta…")} aria-label={t("Your answer", "Tu respuesta")} />

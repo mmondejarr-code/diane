@@ -1,8 +1,9 @@
-import { unglue } from "../lib/unglue";
+import { shownText } from "../lib/unglue";
 import { useEffect, useMemo, useState } from "react";
 import type { Entry, Profile } from "../lib/db";
 import { askAbout, askedAbout, namedPatterns, needsReading, readPatterns, type Asked, type Named } from "../lib/compose";
-import { DOTS, findPatterns, strengthWord, thisMoon, type Kind, type Pattern } from "../lib/findings";
+import { DOTS, strengthWord, thisMoon, type Kind, type Pattern } from "../lib/findings";
+import { usePatterns } from "../lib/counting";
 import { lunarCycle } from "../lib/sky";
 import { MAJORS, cardName } from "../lib/tarot";
 import { useVoice, canListen } from "../lib/voice";
@@ -35,7 +36,7 @@ function Cited({ text, byId }: { text: string; byId: Map<string, Entry> }) {
 }
 
 export default function Patterns({ entries, profile, at, whole }: { whole: boolean; entries: Entry[]; profile: Profile | null; at: string }) {
-  const found = useMemo(() => (whole ? findPatterns(entries, profile?.chart) : { waking: [], dream: [], bridge: [] }), [entries, profile?.chart, whole]);
+  const counted = usePatterns(entries, profile?.chart, whole && entries.length >= NEED), found = counted ?? { waking: [], dream: [], bridge: [] };
   const all = [...found.waking, ...found.dream, ...found.bridge];
   const [named, setNamed] = useState<Record<string, Named>>(namedPatterns());
   const [busy, setBusy] = useState(false);
@@ -52,9 +53,9 @@ export default function Patterns({ entries, profile, at, whole }: { whole: boole
     setBusy(false);
   }
   // Read automatically when there's something new, once there are already readings to show while waiting.
-  useEffect(() => { if (whole && todo.length && Object.keys(named).length && entries.length >= NEED) read(); }, [whole]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (counted && todo.length && Object.keys(named).length && entries.length >= NEED) read(); }, [!!counted]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!whole) return (
+  if (!whole || (!counted && entries.length >= NEED)) return (
     <main className="page patterns">
       <h1>{t("Patterns", "Patrones")}</h1>
       <p className="reading-wait">{t("Gathering the whole journal before I count.", "Junto todo el diario antes de contar.")}</p>
@@ -164,7 +165,7 @@ function PatternPage({ p, n, entries, byId }: { p: Pattern; n?: Named; entries: 
       {(all ? shown : shown.slice(0, 5)).map((e) => (
         <a key={e.id} href={"#entry/" + e.id} className={"entry " + e.kind}>
           <div className="meta"><span>{date(e.created_at)}{e.kind === "dream" ? t(" · dream", " · sueño") : ""}</span></div>
-          <p className="text">{unglue(e.text)}</p>
+          <p className="text">{shownText(e)}</p>
         </a>
       ))}
       {shown.length > 5 && !all && <button className="link" onClick={() => setAll(true)}>{t(`Show all ${shown.length}`, `Ver las ${shown.length}`)}</button>}
@@ -194,7 +195,8 @@ function Ask({ p, n, entries, byId }: { p: Pattern; n?: Named; entries: Entry[];
       <div className="thread">
         {talk.map((x, i) => x.who === "you" ? <p key={i} className="you">{x.text}</p> : <p key={i} className="reply"><Cited text={x.text} byId={byId} /></p>)}
         {busy && <p className="listening">{t("Diane is checking the entries…", "Diane está revisando las entradas…")}</p>}
-        {err && <p className="err">{err}</p>}
+        {err && <p className="err" role="alert">{err}</p>}
+        {v.trouble && <p className="fine" role="alert">{v.trouble}</p>}
       </div>
       <div className="answer">
         <textarea value={v.text} onChange={(e) => v.setText(e.target.value)} rows={2} placeholder={t("Ask anything about this pattern…", "Pregunta lo que quieras de este patrón…")} />

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Nav from "./components/Nav";
 import Sky from "./components/Sky";
 import Welcome from "./screens/Welcome";
@@ -12,6 +12,7 @@ import You from "./screens/You";
 import Library from "./screens/Library";
 import NewPassword from "./screens/NewPassword";
 import Lock from "./screens/Lock";
+import Offline from "./screens/Offline";
 import { lockSettings } from "./lib/lock";
 import { currentUser, getProfile, allEntries, firstPage, supabase, type Entry, type Profile } from "./lib/db";
 import { catchUp, type Patch } from "./lib/compose";
@@ -66,6 +67,7 @@ export default function App() {
   async function load(quiet = false) {
     const before = changes.current;
     try {
+      if (supabase && !navigator.onLine) throw new Error("offline");
       const u = await currentUser();
       if (!u) { who.current = null; setDeviceUser(null); adoptOldKeys(); setUser(null); setProfile(null); setEntries([]); setBoot("ready"); return; }
       setDeviceUser(u.id); adoptOldKeys();
@@ -79,6 +81,10 @@ export default function App() {
       if (!caught.current) { caught.current = true; catchUp(e.entries, p, patch); }
     } catch (e) { console.error(e); if (!quiet) setBoot("error"); }
   }
+
+  // Where each screen was scrolled to, and which one an entry was opened from.
+  const scrolls = useRef(new Map<string, number>()), now = useRef(at), landing = useRef(0), cameFrom = useRef("entries");
+  useLayoutEffect(() => { window.scrollTo(0, landing.current); }, [at]);
 
   // The rest of a long journal arrives behind the first page. What changed or was deleted here meanwhile stays that way.
   async function fetchRest(first: Entry[], tries = 0) {
@@ -98,7 +104,18 @@ export default function App() {
   useEffect(() => {
     load();
     // The sky holds still; the sheet slides to its new height (a CSS transition on the one sheet that stays mounted).
-    const onHash = () => { setAt(route()); window.scrollTo(0, 0); document.documentElement.removeAttribute("data-lift"); };
+    const onHash = () => {
+      const from = now.current, to = route();
+      if (from === to) return;
+      scrolls.current.set(from, scrollY); now.current = to;
+      // Coming back from an entry or a pattern, the list is where you left it. Anywhere else starts at the top.
+      const back = (from.startsWith("entry/") && (to === "entries" || to.startsWith("patterns"))) || (from.startsWith("patterns/") && to.length < from.length && from.startsWith(to));
+      landing.current = back ? scrolls.current.get(to) ?? 0 : 0;
+      if (to.startsWith("entry/") && !from.startsWith("entry/")) cameFrom.current = from;
+      document.documentElement.removeAttribute("data-lift");
+      setAt(to);
+    };
+    history.scrollRestoration = "manual";
     addEventListener("hashchange", onHash);
     // The app can stay open for days: the greeting, the moon and the day's reading follow the clock.
     const tick = () => setHour(hourKey());
@@ -147,14 +164,8 @@ export default function App() {
     return () => removeEventListener("scroll", on);
   }, []);
 
-  if (boot === "loading") return shell("auth", null);
-  if (boot === "error") return shell("auth", (
-    <main className="page trouble">
-      <h1>{t("I can't reach your journal.", "No alcanzo tu diario.")}</h1>
-      <p>{t("It's still there. The connection isn't.", "Sigue ahí. La que se fue es la conexión.")}</p>
-      <button className="btn" onClick={() => { setBoot("loading"); load(); }}>{t("Try again", "Intentar otra vez")}</button>
-    </main>
-  ));
+  if (boot === "loading") return shell("auth", <main className="page trouble"><p className="slow" role="status">{t("One moment. The night takes its time.", "Un momento. La noche se toma su tiempo.")}</p></main>);
+  if (boot === "error") return locked && lockSettings() ? shell("up", <Lock onOpen={() => setLocked(false)} />) : shell("auth", <Offline onRetry={() => { setBoot("loading"); load(); }} />);
   if (recovering) return shell("auth", <NewPassword onDone={() => setRecovering(false)} />);
   if (!user) return shell("auth", <Welcome onIn={() => load()} notice={notice} />);
   if (locked && lockSettings()) return shell("up", <Lock onOpen={() => setLocked(false)} />);
@@ -164,14 +175,15 @@ export default function App() {
   const gone = (id: string) => { changes.current++; deleted.current.add(id); setEntries((xs) => xs.filter((x) => x.id !== id)); };
   const removed = (id: string) => { gone(id); location.hash = "entries"; };
   const open = at.startsWith("entry/") ? entries.find((e) => e.id === at.slice(6)) : undefined;
-  const tab = at.startsWith("entry/") || at === "you" || at === "library" ? "entries" : at.startsWith("patterns") ? "patterns" : at;
+  const tab = at.startsWith("entry/") ? (cameFrom.current.startsWith("patterns") ? "patterns" : "entries") : at.startsWith("patterns") ? "patterns" : at;
+  const origin = cameFrom.current.startsWith("patterns/") ? { href: "#" + cameFrom.current, label: t("Pattern", "Patrón") } : { href: "#entries", label: t("Entries", "Entradas") };
   const me = <a className={"me" + (at === "you" || at === "library" ? " on" : "")} href={at === "you" ? "#today" : "#you"} aria-label={t("Settings", "Ajustes")}>{profile.name.trim()[0]?.toUpperCase() ?? "·"}</a>;
   return shell(sheetFor(at), (
     <>
       {at === "today" && <Today notice={notice} onNotice={() => setNotice(null)} whole={whole} profile={profile} entries={entries} onSaved={saved} onPatch={patch} onDeleted={gone} />}
       {at === "dream" && <Dream profile={profile} entries={entries} onSaved={saved} onPatch={patch} onDeleted={gone} />}
       {at === "entries" && <Entries entries={entries} total={whole ? entries.length : Math.max(total, entries.length)} whole={whole} />}
-      {open && <EntryView key={open.id} entry={open} entries={entries} profile={profile} onPatch={patch} onDelete={removed} />}
+      {open && <EntryView key={open.id} entry={open} entries={entries} profile={profile} back={origin} onPatch={patch} onDelete={removed} />}
       {at.startsWith("entry/") && !open && !whole && <main className="page"><p className="sub">{t("One moment…", "Un momento…")}</p></main>}
       {at.startsWith("entry/") && !open && whole && <main className="page"><p className="sub">{t("That entry isn't here anymore.", "Esa entrada ya no está.")}</p><a className="link" href="#entries">‹ {t("Entries", "Entradas")}</a></main>}
       {at === "you" && <You profile={profile} onEditBirth={() => { setEditing(true); window.scrollTo(0, 0); }} />}

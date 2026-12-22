@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Moon from "../components/Moon";
 import Thread from "../components/Thread";
-import { unglue } from "../lib/unglue";
+import { shownText } from "../lib/unglue";
 import { deleteEntry, updateEntry, type Entry, type Profile } from "../lib/db";
 import { forgetFrom, readSignals, redate, type Patch } from "../lib/compose";
 import { transitsTo } from "../lib/sky";
@@ -25,15 +25,15 @@ const local = (iso: string) => { const d = new Date(iso); d.setMinutes(d.getMinu
 const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 // One entry, with its sky in detail: the fact, what tradition says (labeled), and what this person's record shows.
-export default function EntryView({ entry, entries, profile, onPatch, onDelete }: {
-  entry: Entry; entries: Entry[]; profile: Profile | null; onPatch: Patch; onDelete: (id: string) => void;
+export default function EntryView({ entry, entries, profile, back, onPatch, onDelete }: {
+  entry: Entry; entries: Entry[]; profile: Profile | null; back: { href: string; label: string }; onPatch: Patch; onDelete: (id: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const [text, setText] = useState(unglue(entry.text));
+  const [text, setText] = useState(shownText(entry));
   const [when, setWhen] = useState(local(entry.created_at));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const edit = () => { setText(unglue(entry.text)); setWhen(local(entry.created_at)); setErr(null); setEditing(true); };
+  const edit = () => { setText(shownText(entry)); setWhen(local(entry.created_at)); setErr(null); setEditing(true); };
   const s = entry.sky;
   const at = new Date(entry.created_at);
   const transits = profile ? transitsTo(profile.chart, at) : s.transits ?? [];
@@ -55,7 +55,7 @@ export default function EntryView({ entry, entries, profile, onPatch, onDelete }
     setBusy(true); setErr(null);
     try {
       // New words mean new signals: the old ones are cleared, and Diane reads the entry again without adding a message.
-      if (words !== unglue(entry.text)) { const p = { text: words, signals: null }; await updateEntry(entry.id, p); forgetFrom(entry.id, entry.created_at); onPatch(entry.id, p); readSignals({ ...entry, ...p }, profile, onPatch); }
+      if (words !== shownText(entry)) { const p = { text: words, signals: null }; await updateEntry(entry.id, p); forgetFrom(entry.id, entry.created_at); onPatch(entry.id, p); readSignals({ ...entry, ...p }, profile, onPatch); }
       if (when !== local(entry.created_at)) { onPatch(entry.id, await redate(entry, date, profile)); forgetFrom(entry.id, entry.created_at, date.toISOString()); }
       setEditing(false);
     } catch { setErr(t("It didn't save. Try again.", "No se guardó, inténtalo otra vez.")); }
@@ -69,7 +69,7 @@ export default function EntryView({ entry, entries, profile, onPatch, onDelete }
 
   return (
     <main className="page entry-view">
-      <a className="link back" href="#entries">‹ {t("Entries", "Entradas")}</a>
+      <a className="link back" href={back.href}>‹ {back.label}</a>
       <p className="when">{at.toLocaleString(locale, { weekday: "long", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}{entry.kind === "dream" ? t(" · Dream", " · Sueño") : ""}</p>
 
       {editing ? (
@@ -81,7 +81,7 @@ export default function EntryView({ entry, entries, profile, onPatch, onDelete }
           <div className="row"><button className="btn" onClick={save} disabled={busy}>{busy ? t("Saving…", "Guardando…") : t("Save", "Guardar")}</button><button className="link" onClick={() => setEditing(false)}>{t("Cancel", "Cancelar")}</button></div>
         </div>
       ) : (
-        <p className="text big">{unglue(entry.text)}</p>
+        <p className="text big">{shownText(entry)}</p>
       )}
       <Thread entry={entry} profile={profile} onPatch={onPatch} />
 

@@ -1,6 +1,6 @@
 // The app's own words in English or Spanish. Diane's replies follow the language you write or speak in; this is the interface.
 export type UiLang = "en" | "es";
-const saved = typeof localStorage !== "undefined" ? (localStorage.getItem("diane:ui") as UiLang | null) : null;
+const saved = (typeof localStorage !== "undefined" ? localStorage.getItem("diane:ui") : typeof self !== "undefined" && self.name?.startsWith("ui:") ? self.name.slice(3) : null) as UiLang | null;
 export const ui: UiLang = saved ?? (typeof navigator !== "undefined" && navigator.language.toLowerCase().startsWith("es") ? "es" : "en");
 export const locale = ui === "es" ? "es-MX" : "en-US";
 if (typeof document !== "undefined") document.documentElement.lang = ui; // so VoiceOver reads it with the right voice

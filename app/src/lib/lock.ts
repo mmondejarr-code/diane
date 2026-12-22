@@ -4,10 +4,10 @@
 import { t } from "./i18n";
 
 const KEY = "diane:lock";
-export interface LockSettings { pinHash: string; salt: string; credentialId?: string; minutes: number }
+export interface LockSettings { pinHash: string; salt: string; credentialId?: string; minutes: number; digits?: number }
 
 export const lockSettings = (): LockSettings | null => { try { return JSON.parse(localStorage.getItem(KEY) ?? ""); } catch { return null; } };
-export const lockOff = () => localStorage.removeItem(KEY);
+export const lockOff = () => { localStorage.removeItem(KEY); localStorage.removeItem("diane:lock-tries"); };
 
 const b64 = (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b)));
 const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -21,7 +21,7 @@ export async function faceIdAvailable(): Promise<boolean> {
 
 export async function setLock(pin: string, useFaceId: boolean, name: string): Promise<string | null> {
   const salt = b64(crypto.getRandomValues(new Uint8Array(16)).buffer);
-  const s: LockSettings = { pinHash: await hash(pin, salt), salt, minutes: 5 };
+  const s: LockSettings = { pinHash: await hash(pin, salt), salt, minutes: 5, digits: pin.length };
   localStorage.setItem(KEY, JSON.stringify(s)); // the PIN is on before Face ID is even asked
   if (useFaceId) {
     try {
@@ -41,9 +41,20 @@ export async function setLock(pin: string, useFaceId: boolean, name: string): Pr
   return null;
 }
 
-export async function checkPin(pin: string) {
+// Five wrong tries are free; after that, half a minute to think, doubling up to five minutes.
+const TRIES = "diane:lock-tries";
+const tries = (): { n: number; until: number } => { try { return JSON.parse(localStorage.getItem(TRIES) ?? ""); } catch { return { n: 0, until: 0 }; } };
+export const waitLeft = () => Math.max(0, Math.ceil((tries().until - Date.now()) / 1000));
+export async function checkPin(pin: string, final = true) {
   const s = lockSettings();
-  return !!s && (await hash(pin, s.salt)) === s.pinHash;
+  if (!s || waitLeft()) return false;
+  if ((await hash(pin, s.salt)) === s.pinHash) {
+    localStorage.removeItem(TRIES);
+    if (!s.digits) localStorage.setItem(KEY, JSON.stringify({ ...s, digits: pin.length })); // locks set before we kept the length
+    return true;
+  }
+  if (final) { const n = tries().n + 1; localStorage.setItem(TRIES, JSON.stringify({ n, until: n < 5 ? 0 : Date.now() + Math.min(300, 30 * 2 ** (n - 5)) * 1000 })); }
+  return false;
 }
 
 export async function unlockWithFaceId(): Promise<boolean> {

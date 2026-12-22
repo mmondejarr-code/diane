@@ -52,7 +52,7 @@ const SIGN: Record<string, L> = {
 
 const L = {
   birthday: [["Happy solar return. Yes, I'm going to call it that.", "Feliz retorno solar. Sí, así le voy a decir."], ["Another lap around the Sun. How does it feel from here?", "Otra vuelta al Sol. ¿Cómo se ve desde aquí?"]] as L[],
-  eclipse: [["Eclipse season. Things end, things start. Notice which.", "Temporada de eclipses. Algo termina, algo empieza. Fíjate cuál."], ["An eclipse is close. Don't sign anything dramatic. Or do, and tell me.", "Hay un eclipse cerca. No firmes nada dramático. O sí, y me cuentas."]] as L[],
+  eclipse: [["Eclipse season. Things end, things start. Notice which.", "Temporada de eclipses. Algo termina, algo empieza. Fíjate cuál."], ["There's an eclipse close by. People have blamed them for everything since Babylon. What are you blaming it for?", "Hay un eclipse cerca. Les echan la culpa de todo desde Babilonia. ¿Tú de qué lo culpas?"]] as L[],
   fullTomorrow: [["Expect feelings tomorrow. Plan accordingly.", "Mañana vienen emociones. Organízate."], ["The Moon is almost full. So, probably, are you.", "La luna está casi llena. Y tú, probablemente, también."]] as L[],
   full: [["If you're feeling dramatic, that's not you, it's the Moon. Mostly.", "Si hoy todo se siente dramático, no eres tú, es la luna. Casi siempre."], ["Full moon. Things come out. Let them come out here first.", "Luna llena. Las cosas salen. Que salgan aquí primero."]] as L[],
   newMoon: [["Good night to start something. Or to sleep, honestly.", "Buena noche para empezar algo. O para dormir, la verdad."], ["New moon. Clean slate. What goes on it?", "Luna nueva. Hoja en blanco. ¿Qué le escribimos?"]] as L[],
@@ -72,6 +72,13 @@ const hash = (s: string) => { let x = 7; for (const c of s) x = (x * 31 + c.char
 const sameDay = (a: Date, b: Date) => dayKey(a) === dayKey(b);
 const daysTo = (iso: string, now: Date) => { const d = new Date(iso); return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 864e5); };
 
+// Her last question, once it has waited a few hours: long enough to tease you about it.
+export function unanswered(entries: Entry[], now: Date): Entry | null {
+  const e = entries[0]; if (!e?.asking) return null;
+  const since = now.getTime() - new Date(e.thread?.at(-1)?.at || e.created_at).getTime();
+  return since > 4 * 3600e3 && since < 2 * 864e5 ? e : null;
+}
+
 export function quip(now: Date, s: Sky, entries: Entry[], profile: Profile | null): string {
   const h = now.getHours(), b = bucket(h), key = dayKey(now) + b;
   const pick = (xs: L[], salt: string, n?: number) => { const l = xs[hash(key + salt) % xs.length]; return t(l[0], l[1]).replace("{n}", String(n)); };
@@ -83,7 +90,7 @@ export function quip(now: Date, s: Sky, entries: Entry[], profile: Profile | nul
   if (s.eclipse) return pick(L.eclipse, "e");
   // Then what you've been doing.
   if (!last) return pick(L.first, "f");
-  if (last.asking && Date.now() - lastAt!.getTime() < 2 * 864e5) return pick(L.asked, "a");
+  if (unanswered(entries, now)) return pick(L.asked, "a");
   const gap = Math.floor((now.getTime() - lastAt!.getTime()) / 864e5);
   if (gap >= 4) return pick(L.gap, "g", gap);
   if (today.length && today.every((e) => e.kind === "dream") && h < 12) return pick(L.afterDream, "d");

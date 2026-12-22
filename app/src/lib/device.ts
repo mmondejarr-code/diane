@@ -1,7 +1,9 @@
 // What stays on this device (drafts, readings, notes). Every key carries the signed-in person's id,
 // so two people sharing a phone never see each other's words, and signing out can clear one person's.
 let uid = "";
-export const setDeviceUser = (id: string | null | undefined) => { uid = id ?? ""; };
+export const setDeviceUser = (id: string | null | undefined) => { uid = id ?? ""; if (uid) try { localStorage.setItem("diane:last", uid); } catch { /* full */ } };
+// With no connection we may not be able to ask who is signed in: the last person here, if they never signed out.
+export const lastUser = () => { uid ||= localStorage.getItem("diane:last") ?? ""; return !!uid; };
 const prefix = () => `diane:u:${uid}:`;
 
 export const device = {
@@ -15,7 +17,7 @@ export const device = {
 // Everything of this person's on this device, and the lock with it. Called on signing out and on deleting the account.
 export function clearDevice() {
   device.keys().forEach(device.del);
-  localStorage.removeItem("diane:lock");
+  for (const k of ["diane:lock", "diane:lock-tries", "diane:last"]) localStorage.removeItem(k);
 }
 
 // Before keys carried an id, these were shared by whoever used the phone. If someone is already signed in when the app

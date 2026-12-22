@@ -1,10 +1,12 @@
 import Capture from "../components/Capture";
 import Moon from "../components/Moon";
 import type { Entry, Profile } from "../lib/db";
-import { useEffect, useState } from "react";
-import { daysUntil, skyAt } from "../lib/sky";
-import { quip } from "../lib/quips";
-import { findPatterns, strengthWord } from "../lib/findings";
+import { useEffect, useMemo, useState } from "react";
+import { glide } from "../lib/motion";
+import { countPatterns } from "../lib/counting";
+import { daysUntil, skyAt, turnsFrom } from "../lib/sky";
+import { quip, unanswered } from "../lib/quips";
+import { strengthWord } from "../lib/findings";
 import { currentNote, dismissNote, maybeNote } from "../lib/compose";
 import { todaysReading, type Patch, type Reading } from "../lib/compose";
 import { aspect, phase, planet, sign, t, ui } from "../lib/i18n";
@@ -55,6 +57,9 @@ export default function Today({ profile, entries, whole, onSaved, onPatch, onDel
   const s = skyAt(now, profile?.chart);
   const h = now.getHours();
   const hello = h < 5 ? t("Hello", "Hola") : h < 12 ? t("Good morning", "Buenos días") : h < 19 ? t("Good afternoon", "Buenas tardes") : t("Good evening", "Buenas noches");
+  const turns = turnsFrom(now);
+  // Her line is chosen when you arrive and stays put: it doesn't change under you because you just saved something.
+  const line = useMemo(() => ({ text: quip(now, s, entries, profile), about: unanswered(entries, now) }), [now.toDateString(), h]); // eslint-disable-line react-hooks/exhaustive-deps
   const [reading, setReading] = useState<Reading | null | "loading">("loading");
   const [more, setMore] = useState(false);
   const [readErr, setReadErr] = useState<string | null>(null);
@@ -67,35 +72,28 @@ export default function Today({ profile, entries, whole, onSaved, onPatch, onDel
   // "Tell me more" lifts the sheet over the sky; the moon shrinks into the corner to make room.
   useEffect(() => {
     document.documentElement.toggleAttribute("data-lift", more);
-    if (more) window.scrollTo({ top: 0, behavior: "smooth" });
+    if (more) window.scrollTo({ top: 0, behavior: glide() });
   }, [more]);
   useEffect(() => () => document.documentElement.removeAttribute("data-lift"), []);
   // Now and then she leaves a note of her own, about something she noticed.
   const [note, setNote] = useState<string | null>(currentNote());
   useEffect(() => {
     if (!profile || !whole) return;
-    const finds = () => { const f = findPatterns(entries, profile.chart); return [...f.waking, ...f.dream, ...f.bridge].flatMap((p) => p.findings.filter((x) => x.strength >= 2).map((x) => `${p.shown}: ${x.text} (${strengthWord(x.strength)})`)).slice(0, 6); };
+    const finds = async () => { const f = await countPatterns(entries, profile.chart); return [...f.waking, ...f.dream, ...f.bridge].flatMap((p) => p.findings.filter((x) => x.strength >= 2).map((x) => `${p.shown}: ${x.text} (${strengthWord(x.strength)})`)).slice(0, 6); };
     maybeNote(entries, finds, profile.name.trim().split(/\s+/)[0]).then(setNote).catch(() => {});
   }, [entries.length, whole]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <main className="page today">
       <Capture kind="day" profile={profile} entries={entries} onPatch={onPatch} onSaved={onSaved} onDeleted={onDeleted} head={<>
-        <p className="lab">{moonCountdown(s.nextFull, s.nextNew, now)}</p>
+        <p className="lab">{moonCountdown(turns.full, turns.fresh, now)}</p>
         <h1>{hello}{profile ? `, ${profile.name.trim().split(/\s+/)[0]}` : ""}.</h1>
-        <p className="sub">{quip(now, s, entries, profile)}</p>
+        <p className="sub">{line.about ? <a href={"#entry/" + line.about.id}>{line.text}</a> : line.text}</p>
       </>} />
       {notice && (
         <aside className="note" role="status">
           <p className="lab accent">{t("About that link", "Sobre ese enlace")}</p>
           <p>{notice}</p>
           <button className="note-x" onClick={onNotice} aria-label={t("Close", "Cerrar")}>×</button>
-        </aside>
-      )}
-      {note && (
-        <aside className="note">
-          <p className="lab accent">{t("A note from Diane", "Una nota de Diane")}</p>
-          <p>{note}</p>
-          <button className="note-x" onClick={() => { dismissNote(); setNote(null); }} aria-label={t("Put the note away", "Guardar la nota")}>×</button>
         </aside>
       )}
       {/* What the sky means for this person comes first; the raw positions sit under it as fine print. */}
@@ -115,6 +113,14 @@ export default function Today({ profile, entries, whole, onSaved, onPatch, onDel
         {reading && reading !== "loading" && <button className="link reading-open" onClick={() => setMore(!more)}>{more ? t("Back to today", "Volver a hoy") : t("Tell me more ›", "Cuéntame más ›")}</button>}
       </section>
       {h < 11 && <a className="dreamlink" href="#dream">{t("Did you dream? Tell me before it fades ›", "¿Soñaste? Cuéntame antes de que se borre ›")}</a>}
+      {/* Last, so when it arrives late it pushes nothing. */}
+      {note && (
+        <aside className="note">
+          <p className="lab accent">{t("A note from Diane", "Una nota de Diane")}</p>
+          <p>{note}</p>
+          <button className="note-x" onClick={() => { dismissNote(); setNote(null); }} aria-label={t("Put the note away", "Guardar la nota")}>×</button>
+        </aside>
+      )}
     </main>
   );
 }

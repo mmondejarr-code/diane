@@ -44,6 +44,9 @@ const lang = () => (ui === "es" ? "Spanish" : "English");
 export function saveEntry(id: string, kind: Entry["kind"], text: string, profile: Profile | null) {
   return addEntry({ id, kind, text, sky: skyAt(new Date(), profile?.chart), place: null, weather: null, thread: [], asking: false });
 }
+// Whether to note the place and the weather: yes, no, or not asked yet.
+export const placeChoice = () => device.get<boolean | null>("place", null);
+export const setPlaceChoice = (on: boolean) => device.set("place", on);
 export async function addWhere(id: string): Promise<Partial<Entry> | null> {
   try {
     const loc = await here(); if (!loc) return null;
@@ -222,11 +225,11 @@ export function wantsNote(entries: Entry[]) {
   const seen = typeof k.seen === "string" ? k.seen : new Date(k.at).toISOString();
   return Date.now() - k.at >= 3 * 864e5 && entries.filter((e) => e.created_at > seen).length >= 3;
 }
-export function maybeNote(entries: Entry[], findings: () => string[], name: string): Promise<string | null> {
+export function maybeNote(entries: Entry[], findings: () => Promise<string[]>, name: string): Promise<string | null> {
   if (!wantsNote(entries)) return Promise.resolve(currentNote());
   return once(NOTE(), async () => {
     const some = entries.slice(0, 40);
-    const r = await post("/api/notes", { task: "note", entries: some.map(slim), findings: findings(), last: kept()?.note, name, tz, lang: lang() });
+    const r = await post("/api/notes", { task: "note", entries: some.map(slim), findings: await findings(), last: kept()?.note, name, tz, lang: lang() });
     device.set(NOTE(), { at: Date.now(), note: r.note ?? "", seen: entries[0].created_at, ids: some.map((e) => e.id) });
     return (r.note as string) || null;
   });
