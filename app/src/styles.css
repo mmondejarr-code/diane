@@ -383,3 +383,11 @@ html[data-lift] .today .capture:not(.long) > .mirror-wrap { opacity: 0; transfor
 
 .unsaved { text-align: center; margin-top: 14px; }
 .ask-again { justify-self: start; padding-left: 0; }
+.trouble { text-align: center; display: grid; gap: 14px; justify-items: center; }
+.trouble p { font: italic 400 19px/1.4 var(--serif); color: var(--mute); max-width: 30ch; }
+.door-note { font: italic 400 18px/1.4 var(--serif); color: var(--ink); }
+.birth .cancel { justify-self: center; }
+#root > .trouble { color: var(--star); padding-top: 32dvh; }
+#root > .trouble p { color: #C9B8A6; }
+#root > .trouble .btn { background: var(--star); color: var(--night); }
+.welcome-lite h1 { margin-bottom: 18px; }

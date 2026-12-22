@@ -50,7 +50,7 @@ function moonCountdown(full: string, fresh: string, now: Date) {
   return n <= 0 ? t(`${name} tonight`, `${name} esta noche`) : n === 1 ? t(`${name} tomorrow`, `${name} mañana`) : t(`${name} in ${n} days`, `${name} en ${n} días`);
 }
 
-export default function Today({ profile, entries, onSaved, onPatch, onDeleted }: { profile: Profile | null; entries: Entry[]; onSaved: (e: Entry) => void; onPatch: Patch; onDeleted: (id: string) => void }) {
+export default function Today({ profile, entries, onSaved, onPatch, onDeleted, notice, onNotice }: { notice?: string | null; onNotice?: () => void; profile: Profile | null; entries: Entry[]; onSaved: (e: Entry) => void; onPatch: Patch; onDeleted: (id: string) => void }) {
   const now = new Date();
   const s = skyAt(now, profile?.chart);
   const h = now.getHours();
@@ -60,10 +60,10 @@ export default function Today({ profile, entries, onSaved, onPatch, onDeleted }:
   const [readErr, setReadErr] = useState<string | null>(null);
   useEffect(() => {
     if (!profile?.chart) return setReading(null);
-    let live = true;
+    let live = true; setReading("loading"); setReadErr(null);
     todaysReading(profile, entries).then((r) => live && setReading(r)).catch((e) => { if (live) { setReading(null); setReadErr(e?.message ?? t("unknown error", "error desconocido")); } });
     return () => { live = false; };
-  }, [profile?.chart?.utc]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [profile?.chart?.utc, now.toDateString()]); // eslint-disable-line react-hooks/exhaustive-deps
   // "Tell me more" lifts the sheet over the sky; the moon shrinks into the corner to make room.
   useEffect(() => {
     document.documentElement.toggleAttribute("data-lift", more);
@@ -85,6 +85,13 @@ export default function Today({ profile, entries, onSaved, onPatch, onDeleted }:
         <h1>{hello}{profile ? `, ${profile.name.trim().split(/\s+/)[0]}` : ""}.</h1>
         <p className="sub">{quip(now, s, entries, profile)}</p>
       </>} />
+      {notice && (
+        <aside className="note" role="status">
+          <p className="lab accent">{t("About that link", "Sobre ese enlace")}</p>
+          <p>{notice}</p>
+          <button className="note-x" onClick={onNotice} aria-label={t("Close", "Cerrar")}>×</button>
+        </aside>
+      )}
       {note && (
         <aside className="note">
           <p className="lab accent">{t("A note from Diane", "Una nota de Diane")}</p>

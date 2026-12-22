@@ -19,7 +19,20 @@ import { setDeviceUser } from "./lib/device";
 import { t } from "./lib/i18n";
 
 const byDate = (xs: Entry[]) => [...xs].sort((a, b) => b.created_at.localeCompare(a.created_at));
-const route = () => location.hash.slice(1) || "today";
+const ROUTES = /^(today|dream|entries|entry\/.+|patterns(\/.*)?|you|library)$/;
+const route = () => { const r = location.hash.slice(1); return ROUTES.test(r) ? r : "today"; };
+
+// A sign-in or password link that failed comes back with the reason in the address. Say it in words and clean the address.
+const linkTrouble = (() => {
+  const q = new URLSearchParams(location.hash.slice(1) + "&" + location.search.slice(1));
+  if (!q.get("error") && !q.get("error_code")) return null;
+  history.replaceState(null, "", location.pathname);
+  return /expired|otp/.test(`${q.get("error_code")} ${q.get("error_description")}`)
+    ? t("That link has expired or was already used. Ask for a new one.", "Ese enlace ya venció o ya se usó. Pide uno nuevo.")
+    : t("That link didn't work. Try again.", "Ese enlace no funcionó. Inténtalo otra vez.");
+})();
+const hourKey = () => { const d = new Date(); return `${d.toDateString()} ${d.getHours()}`; };
+
 // Where the paper sheet sits over the sky: low on Today and Dreams (the mirror on its edge), up for reading, auth for the door.
 const sheetFor = (at: string) => (at === "today" || at === "dream" ? "low" : "up");
 function place(sheet: string, night: boolean) {
@@ -29,8 +42,12 @@ function place(sheet: string, night: boolean) {
 }
 
 export default function App() {
-  const [ready, setReady] = useState(false);
+  const [boot, setBoot] = useState<"loading" | "ready" | "error">("loading");
+  const [notice, setNotice] = useState(linkTrouble);
+  const [, setHour] = useState(hourKey());
   const [user, setUser] = useState<{ id: string } | null>(null);
+  const who = useRef<string | null>(null);     // whose entries are on screen
+  const changes = useRef(0);                   // counts local changes, so a slow refresh never undoes one
   const [profile, setProfile] = useState<Profile | null>(null);
   const [editing, setEditing] = useState(false);
   const [recovering, setRecovering] = useState(false);
@@ -40,18 +57,21 @@ export default function App() {
   const [locked, setLocked] = useState(() => !!lockSettings());
 
   // Changes to an entry that already exists. If it was deleted meanwhile, a late reply doesn't bring it back.
-  const patch: Patch = (id, p) => setEntries((xs) => byDate(xs.map((x) => (x.id === id ? { ...x, ...p } : x))));
+  const patch: Patch = (id, p) => { changes.current++; setEntries((xs) => byDate(xs.map((x) => (x.id === id ? { ...x, ...p } : x)))); };
 
-  async function load() {
-    const u = await currentUser();
-    setDeviceUser(u?.id);
-    setUser(u);
-    if (u) {
+  // Who is here, and everything of theirs, shown only once it has all arrived. `quiet` refreshes behind what's on screen.
+  async function load(quiet = false) {
+    const before = changes.current;
+    try {
+      const u = await currentUser();
+      if (!u) { who.current = null; setDeviceUser(null); setUser(null); setProfile(null); setEntries([]); setBoot("ready"); return; }
+      setDeviceUser(u.id);
       const [p, e] = await Promise.all([getProfile(), listEntries()]);
-      setProfile(p); setEntries(e);
+      if (quiet && changes.current !== before) return;
+      who.current = u.id;
+      setProfile(p); setEntries(e); setUser(u); setBoot("ready");
       if (!caught.current) { caught.current = true; catchUp(e, p, patch); }
-    }
-    setReady(true);
+    } catch (e) { console.error(e); if (!quiet) setBoot("error"); }
   }
 
   useEffect(() => {
@@ -59,17 +79,27 @@ export default function App() {
     // The sky holds still; the sheet slides to its new height (a CSS transition on the one sheet that stays mounted).
     const onHash = () => { setAt(route()); window.scrollTo(0, 0); document.documentElement.removeAttribute("data-lift"); };
     addEventListener("hashchange", onHash);
-    // Lock again after a while in the background.
+    // The app can stay open for days: the greeting, the moon and the day's reading follow the clock.
+    const tick = () => setHour(hourKey());
+    const clock = setInterval(tick, 60e3);
+    // Lock again after a while in the background, and look for anything written elsewhere meanwhile.
     let away = 0;
     const onVis = () => {
       const s = lockSettings();
-      if (document.hidden) away = Date.now();
-      else if (s && away && Date.now() - away > s.minutes * 60e3) setLocked(true);
+      if (document.hidden) { away = Date.now(); return; }
+      tick();
+      const gone = away ? Date.now() - away : 0;
+      if (s && gone > s.minutes * 60e3) setLocked(true);
+      if (supabase && who.current && gone > 10 * 60e3) load(true);
     };
     document.addEventListener("visibilitychange", onVis);
-    const sub = supabase?.auth.onAuthStateChange((event) => { if (event === "PASSWORD_RECOVERY") setRecovering(true); load(); });
-    return () => { removeEventListener("hashchange", onHash); document.removeEventListener("visibilitychange", onVis); sub?.data.subscription.unsubscribe(); };
-  }, []);
+    const sub = supabase?.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") { setRecovering(true); setTimeout(() => load()); }
+      // Supabase repeats SIGNED_IN whenever the app comes back to the front; only a different person matters.
+      else if (event === "SIGNED_OUT" || (event === "SIGNED_IN" && who.current && session?.user.id !== who.current)) setTimeout(() => load());
+    });
+    return () => { removeEventListener("hashchange", onHash); clearInterval(clock); document.removeEventListener("visibilitychange", onVis); sub?.data.subscription.unsubscribe(); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // One sky, one sheet: screens change inside the sheet, and the sheet moves.
   const shell = (sheet: string, body: ReactNode, extra?: ReactNode) => {
@@ -96,26 +126,33 @@ export default function App() {
     return () => removeEventListener("scroll", on);
   }, []);
 
-  if (!ready) return shell("auth", null);
+  if (boot === "loading") return shell("auth", null);
+  if (boot === "error") return shell("auth", (
+    <main className="page trouble">
+      <h1>{t("I can't reach your journal.", "No alcanzo tu diario.")}</h1>
+      <p>{t("It's still there. The connection isn't.", "Sigue ahí. La que se fue es la conexión.")}</p>
+      <button className="btn" onClick={() => { setBoot("loading"); load(); }}>{t("Try again", "Intentar otra vez")}</button>
+    </main>
+  ));
   if (recovering) return shell("auth", <NewPassword onDone={() => setRecovering(false)} />);
-  if (!user) return shell("auth", <Welcome onIn={load} />);
+  if (!user) return shell("auth", <Welcome onIn={() => load()} notice={notice} />);
   if (locked && lockSettings()) return shell("up", <Lock onOpen={() => setLocked(false)} />);
-  if (!profile || editing) return shell("up", <Onboarding initial={profile} onDone={(p) => { setProfile(p); setEditing(false); location.hash = "today"; }} />);
+  if (!profile || editing) return shell("up", <Onboarding initial={profile} onDone={(p) => { setProfile(p); setEditing(false); location.hash = "today"; }} onCancel={profile ? () => setEditing(false) : undefined} />);
 
-  const saved = (e: Entry) => setEntries((xs) => byDate([e, ...xs.filter((x) => x.id !== e.id)]));
-  const gone = (id: string) => setEntries((xs) => xs.filter((x) => x.id !== id));
+  const saved = (e: Entry) => { changes.current++; setEntries((xs) => byDate([e, ...xs.filter((x) => x.id !== e.id)])); };
+  const gone = (id: string) => { changes.current++; setEntries((xs) => xs.filter((x) => x.id !== id)); };
   const removed = (id: string) => { gone(id); location.hash = "entries"; };
   const open = at.startsWith("entry/") ? entries.find((e) => e.id === at.slice(6)) : undefined;
   const tab = at.startsWith("entry/") || at === "you" || at === "library" ? "entries" : at.startsWith("patterns") ? "patterns" : at;
   const me = <a className={"me" + (at === "you" || at === "library" ? " on" : "")} href={at === "you" ? "#today" : "#you"} aria-label={t("Settings", "Ajustes")}>{profile.name.trim()[0]?.toUpperCase() ?? "·"}</a>;
   return shell(sheetFor(at), (
     <>
-      {at === "today" && <Today profile={profile} entries={entries} onSaved={saved} onPatch={patch} onDeleted={gone} />}
+      {at === "today" && <Today notice={notice} onNotice={() => setNotice(null)} profile={profile} entries={entries} onSaved={saved} onPatch={patch} onDeleted={gone} />}
       {at === "dream" && <Dream profile={profile} entries={entries} onSaved={saved} onPatch={patch} onDeleted={gone} />}
       {at === "entries" && <Entries entries={entries} />}
       {open && <EntryView key={open.id} entry={open} entries={entries} profile={profile} onPatch={patch} onDelete={removed} />}
       {at.startsWith("entry/") && !open && <main className="page"><p className="sub">{t("That entry isn't here anymore.", "Esa entrada ya no está.")}</p><a className="link" href="#entries">‹ {t("Entries", "Entradas")}</a></main>}
-      {at === "you" && <You profile={profile} onEditBirth={() => setEditing(true)} />}
+      {at === "you" && <You profile={profile} onEditBirth={() => { setEditing(true); window.scrollTo(0, 0); }} />}
       {at.startsWith("patterns") && <Patterns entries={entries} profile={profile} at={at} />}
       {at === "library" && <Library />}
     </>

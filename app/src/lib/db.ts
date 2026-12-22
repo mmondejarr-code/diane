@@ -10,7 +10,7 @@ const AUTH_ES: Record<string, string> = {
   "Password should be at least 8 characters.": "La contraseña necesita al menos 8 caracteres.",
   "New password should be different from the old password.": "La contraseña nueva tiene que ser distinta a la anterior.",
 };
-const authError = (m?: string) => (m ? t(m, AUTH_ES[m] ?? m) : null);
+const authError = (m?: string) => (!m ? null : /fetch|network|load failed/i.test(m) ? t("There's no connection. Try again.", "No hay conexión. Inténtalo otra vez.") : t(m, AUTH_ES[m] ?? "No se pudo. Inténtalo otra vez."));
 
 export interface Place { name: string; lat: number; lon: number; tz?: string }
 export interface Weather { tempC: number; code: number; cloud: number; label: string }
@@ -64,7 +64,8 @@ const ls = {
 
 export async function currentUser(): Promise<{ id: string; email?: string } | null> {
   if (demo) return ls.get("user", null);
-  const { data } = await supabase!.auth.getSession();
+  const { data, error } = await supabase!.auth.getSession();
+  if (error?.name === "AuthRetryableFetchError") throw error; // no connection is not the same as signed out
   return data.session?.user ?? null;
 }
 
@@ -73,12 +74,13 @@ export async function signInWithGoogle() {
   await supabase!.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin } });
 }
 
-export async function signInWithEmail(email: string, password: string, create: boolean) {
-  if (demo) { ls.set("user", { id: "demo", email }); return null; }
+export async function signInWithEmail(email: string, password: string, create: boolean): Promise<{ error: string | null; confirm?: boolean }> {
+  if (demo) { ls.set("user", { id: "demo", email }); return { error: null }; }
   const r = create
     ? await supabase!.auth.signUp({ email, password })
     : await supabase!.auth.signInWithPassword({ email, password });
-  return authError(r.error?.message);
+  // A new account with no session is waiting for its email to be confirmed.
+  return { error: authError(r.error?.message), confirm: create && !r.error && !r.data.session };
 }
 
 export async function signOut() {
@@ -93,20 +95,21 @@ export async function accessToken(): Promise<string | null> {
 
 export async function getProfile(): Promise<Profile | null> {
   if (demo) return ls.get("profile", null);
-  const { data } = await supabase!.from("profiles").select("*").maybeSingle();
+  const { data, error } = await supabase!.from("profiles").select("*").abortSignal(cap()).maybeSingle();
+  if (error) throw error; // a failed read must never look like a new account
   return (data as Profile) ?? null;
 }
 
 export async function saveProfile(p: Profile) {
   if (demo) return ls.set("profile", p);
   const user = await currentUser();
-  const { error } = await supabase!.from("profiles").upsert({ user_id: user!.id, ...p });
+  const { error } = await supabase!.from("profiles").upsert({ user_id: user!.id, ...p }).abortSignal(cap());
   if (error) throw error;
 }
 
 export async function listEntries(limit = 200): Promise<Entry[]> {
   if (demo) return ls.get<Entry[]>("entries", []).slice(0, limit);
-  const { data, error } = await supabase!.from("entries").select("*").order("created_at", { ascending: false }).limit(limit);
+  const { data, error } = await supabase!.from("entries").select("*").order("created_at", { ascending: false }).limit(limit).abortSignal(cap());
   if (error) throw error;
   return data as Entry[];
 }

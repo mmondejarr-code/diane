@@ -14,9 +14,10 @@ const Star = () => (
   </svg>
 );
 
-export default function Welcome({ onIn }: { onIn: () => void }) {
+export default function Welcome({ onIn, notice }: { onIn: () => Promise<void>; notice?: string | null }) {
   const [create, setCreate] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(notice ?? null);
+  const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
   async function reset(form: HTMLFormElement | null) {
@@ -29,8 +30,14 @@ export default function Welcome({ onIn }: { onIn: () => void }) {
   async function submit(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault();
     const f = new FormData(ev.currentTarget);
-    const e = await signInWithEmail(String(f.get("email")), String(f.get("password")), create);
-    if (e) setErr(e); else onIn();
+    setBusy(true); setErr(null); setNote(null);
+    try {
+      const r = await signInWithEmail(String(f.get("email")), String(f.get("password")), create);
+      if (r.error) setErr(r.error);
+      else if (r.confirm) { setCreate(false); setNote(t("Check your email to confirm your account, then come back and sign in.", "Revisa tu correo para confirmar tu cuenta y luego entra aquí.")); }
+      else await onIn();
+    } catch { setErr(t("That didn't work. Try again.", "No se pudo. Inténtalo otra vez.")); }
+    setBusy(false);
   }
 
   return (
@@ -41,13 +48,13 @@ export default function Welcome({ onIn }: { onIn: () => void }) {
         <input className="field" name="email" type="email" required autoComplete="email" placeholder={t("Email", "Correo")} aria-label={t("Email", "Correo")} />
         <input className="field" name="password" type="password" required minLength={8} autoComplete={create ? "new-password" : "current-password"}
           placeholder={create ? t("Password, eight or more", "Contraseña, ocho o más") : t("Password", "Contraseña")} aria-label={t("Password", "Contraseña")} />
-        {err && <p className="err">{err}</p>}
-        {note && <p className="fine">{note}</p>}
-        <button className="btn wide">{create ? t("Begin", "Empezar") : t("Open my journal", "Abrir mi diario")}</button>
+        {err && <p className="err" role="alert">{err}</p>}
+        {note && <p className="door-note" role="status">{note}</p>}
+        <button className="btn wide" disabled={busy}>{busy ? t("One moment…", "Un momento…") : create ? t("Begin", "Empezar") : t("Open my journal", "Abrir mi diario")}</button>
         {GOOGLE && <button type="button" className="btn wide ghost" onClick={signInWithGoogle}>{t("Continue with Google", "Continuar con Google")}</button>}
         <p className="small">
           {create ? t("Been here before? ", "¿Ya has estado aquí? ") : t("New here? ", "¿Primera vez? ")}
-          <button type="button" className="inline" onClick={() => { setErr(null); setCreate(!create); }}>{create ? t("Sign in", "Entra") : t("Start here", "Empieza aquí")}</button>
+          <button type="button" className="inline" onClick={() => { setErr(null); setNote(null); setCreate(!create); }}>{create ? t("Sign in", "Entra") : t("Start here", "Empieza aquí")}</button>
           {!create && <> · <button type="button" className="inline" onClick={(e) => reset(e.currentTarget.form)}>{t("Forgot it?", "¿La olvidaste?")}</button></>}
         </p>
       </form>

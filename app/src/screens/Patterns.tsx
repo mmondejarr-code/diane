@@ -23,6 +23,8 @@ const NEED = 12;
 const date = (iso: string) => new Date(iso).toLocaleDateString(locale, { month: "short", day: "numeric" });
 const credit = <p className="tarot-credit">Tarot de Marseille, Conver 1760, {t("restored by", "restaurado por")} Tarot World Project · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></p>;
 
+const unescaped = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
+
 // Diane's [[id]] citations become date links to the entry.
 function Cited({ text, byId }: { text: string; byId: Map<string, Entry> }) {
   return <>{text.split(/(\[\[[^\]]+\]\])/).map((part, i) => {
@@ -39,7 +41,8 @@ export default function Patterns({ entries, profile, at }: { entries: Entry[]; p
   const [err, setErr] = useState<string | null>(null);
   const byId = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries]);
   const todo = needsReading(all, named);
-  const [, id, sub] = decodeURIComponent(at).split("/");
+  const [, raw, sub] = at.split("/"); // split first: the id itself may carry a slash
+  const id = raw ? unescaped(raw) : undefined;
   const open = id ? all.find((p) => p.id === id) : undefined;
 
   async function read() {

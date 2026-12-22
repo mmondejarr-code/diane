@@ -30,6 +30,7 @@ export default function Sky({ initial }: { initial?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const s = skyAt(new Date());
   const gi = SIGNS.indexOf(s.moonSign);
+  const tonight = useRef(s); tonight.current = s; // the drawing loop follows the sky as the hours pass
 
   useEffect(() => {
     const cv = ref.current!, g = cv.getContext("2d")!;
@@ -51,10 +52,10 @@ export default function Sky({ initial }: { initial?: string }) {
 
     let seed = 9; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const stars = Array.from({ length: 260 }, () => ({ x: R() * 900 - 250, y: R() * 800 - 200, r: R() < 0.92 ? 0.5 + R() * 0.7 : 1.4 + R() * 0.5, a: 0.3 + R() * 0.6, tw: R() * 6.28, sp: 0.6 + R() * 1.6 }));
-    const fig = figurePoints(s.moonSign);
-    const elong = s.moonPhase * Math.PI / 180, waxing = s.moonPhase < 180, illum = s.illumination;
+    let drawn = s.moonSign, fig = figurePoints(drawn);
 
     const moon = (cx: number, cy: number, r: number) => {
+      const now = tonight.current, elong = now.moonPhase * Math.PI / 180, waxing = now.moonPhase < 180, illum = now.illumination;
       const dark = "#3A2C24", lit = "#F2D9B8", kx = Math.abs(Math.cos(elong)) * r;
       g.fillStyle = dark; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
       g.fillStyle = lit; g.beginPath(); g.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2, !waxing); g.closePath(); g.fill();
@@ -83,6 +84,7 @@ export default function Sky({ initial }: { initial?: string }) {
       const up = sheet !== "low" || document.documentElement.hasAttribute("data-lift");
       k += ((up ? 1 : 0) - k) * (still.matches ? 1 : 0.12);
       // The sign's figure, between the moon's label and the mirror; it fades as the sheet rises over it.
+      if (tonight.current.moonSign !== drawn) { drawn = tonight.current.moonSign; fig = figurePoints(drawn); }
       if (1 - k > 0.02) {
         g.globalAlpha = 1 - k;
         const bx = (W - 150) / 2 + 4, by = safe + 132;

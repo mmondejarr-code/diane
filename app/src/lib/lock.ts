@@ -1,6 +1,8 @@
 // The lock on this device: Face ID (a passkey kept by the phone) with a PIN as backup.
 // It is a privacy screen for someone holding your unlocked phone. Your account and the
 // database rules are what keep your entries from everyone else.
+import { t } from "./i18n";
+
 const KEY = "diane:lock";
 export interface LockSettings { pinHash: string; salt: string; credentialId?: string; minutes: number }
 
@@ -20,6 +22,7 @@ export async function faceIdAvailable(): Promise<boolean> {
 export async function setLock(pin: string, useFaceId: boolean, name: string): Promise<string | null> {
   const salt = b64(crypto.getRandomValues(new Uint8Array(16)).buffer);
   const s: LockSettings = { pinHash: await hash(pin, salt), salt, minutes: 5 };
+  localStorage.setItem(KEY, JSON.stringify(s)); // the PIN is on before Face ID is even asked
   if (useFaceId) {
     try {
       const cred = (await navigator.credentials.create({
@@ -32,10 +35,9 @@ export async function setLock(pin: string, useFaceId: boolean, name: string): Pr
           timeout: 60000,
         },
       })) as PublicKeyCredential | null;
-      if (cred) s.credentialId = b64(cred.rawId);
-    } catch { return "Face ID wasn't set up. The PIN still works."; }
+      if (cred) { s.credentialId = b64(cred.rawId); localStorage.setItem(KEY, JSON.stringify(s)); }
+    } catch { return t("Face ID wasn't set up. The PIN is on and works.", "Face ID no quedó, pero el PIN ya está activo."); }
   }
-  localStorage.setItem(KEY, JSON.stringify(s));
   return null;
 }
 

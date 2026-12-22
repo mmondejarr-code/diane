@@ -5,7 +5,7 @@ import { searchPlace } from "../lib/geo";
 import { natalChart, zonedToUtc, SIGNS, type Chart } from "../lib/sky";
 import { sign, t } from "../lib/i18n";
 
-export default function Onboarding({ initial, onDone }: { initial?: Profile | null; onDone: (p: Profile) => void }) {
+export default function Onboarding({ initial, onDone, onCancel }: { initial?: Profile | null; onDone: (p: Profile) => void; onCancel?: () => void }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [date, setDate] = useState(initial?.birth_date ?? "");
   const [time, setTime] = useState(initial?.birth_time ?? "");
@@ -46,12 +46,13 @@ export default function Onboarding({ initial, onDone }: { initial?: Profile | nu
 
   return (
     <main className="page onboarding">
+      {onCancel && !chart && <button type="button" className="link back" onClick={onCancel}>‹ {t("Settings", "Ajustes")}</button>}
       <ChartWheel chart={chart} />
       {!chart ? (
         <form onSubmit={submit} className="birth">
           <h2>{t("Before we start, where did your sky begin?", "Antes de empezar, ¿dónde comenzó tu cielo?")}</h2>
           <label>{t("Your name", "Tu nombre")}<input value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" required /></label>
-          <label>{t("Date of birth", "Fecha de nacimiento")}<input type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></label>
+          <label>{t("Date of birth", "Fecha de nacimiento")}<input type="date" min="1900-01-01" max={new Date().toLocaleDateString("en-CA")} value={date} onChange={(e) => setDate(e.target.value)} required /></label>
           <label>{t("Time of birth", "Hora de nacimiento")}
             <input type="time" value={time} onChange={(e) => setTime(e.target.value)} disabled={noTime} required={!noTime} />
           </label>
@@ -66,6 +67,7 @@ export default function Onboarding({ initial, onDone }: { initial?: Profile | nu
           {missing && <p className="fine">{missing}</p>}
           {err && <p className="err" role="alert">{t("It didn't save. Try again.", "No se guardó, inténtalo otra vez.")}</p>}
           <button className="btn" disabled={!ready || saving}>{saving ? t("Drawing your sky…", "Dibujando tu cielo…") : t("Draw my chart", "Dibuja mi carta")}</button>
+          {onCancel && <button type="button" className="link cancel" onClick={onCancel}>{t("Cancel", "Cancelar")}</button>}
           <p className="fine">{t("Your birth data is private to you and used only to read your chart.", "Tus datos de nacimiento son solo tuyos y se usan únicamente para leer tu carta.")}</p>
         </form>
       ) : (
