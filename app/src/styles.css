@@ -149,8 +149,9 @@ textarea { resize: vertical; }
 /* The moon line: no box, no arrow; a quiet line you can tap to reach the reading. */
 .lead .tab { margin-bottom: 22px !important; cursor: pointer; background: none; color: #5A4A3C; border: 0 !important; padding: 4px 8px !important;
   font: italic 18px var(--serif) !important; letter-spacing: 0 !important; text-transform: none !important; gap: 10px !important; }
-.lead .tab::first-letter { text-transform: uppercase; }
-.tab-pct { font: 11px var(--mono); letter-spacing: 1px; color: var(--mute); margin-left: 10px; font-style: normal; }
+.lead .tab { flex-direction: column; }
+.tab-main { display: inline-flex; align-items: center; gap: 10px; font: 500 22px var(--serif); font-style: normal; color: var(--ink); }
+.tab-sub { font: italic 16px var(--serif); color: #5A4A3C; }
 .dream h1 { font: italic 500 36px/1.15 var(--serif); }
 .dream .sub { font: italic 20px/1.3 var(--serif); color: #D9CBB4; }
 .dream .mirror-wrap { color: #C4472F; }

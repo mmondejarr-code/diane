@@ -13,6 +13,19 @@ function skyLine(): string {
   return `${s.phase} in ${s.moonSign}, ${lit}% lit. ${next}.${s.retrograde.length ? ` ${s.retrograde.join(" and ")} retrograde.` : ""}`;
 }
 
+// The moon in everyday words: how far the next full or new moon is, and what the sign it's in is about.
+const SIGN_SENSE: Record<string, string> = {
+  Aries: "the sign of starting things", Taurus: "the sign of comfort and the body", Gemini: "the sign of talk and curiosity",
+  Cancer: "the sign of home and feelings", Leo: "the sign of play and being seen", Virgo: "the sign of order and care",
+  Libra: "the sign of balance and other people", Scorpio: "the sign of depth and what's hidden", Sagittarius: "the sign of adventure and big ideas",
+  Capricorn: "the sign of work and structure", Aquarius: "the sign of friends and the new", Pisces: "the sign of dreams and letting go",
+};
+function moonCountdown(full: string, fresh: string, now: Date) {
+  const days = (iso: string) => { const d = new Date(iso); return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 864e5); };
+  const [name, n] = days(full) <= days(fresh) ? ["Full moon", days(full)] : ["New moon", days(fresh)];
+  return n <= 0 ? `${name} tonight` : n === 1 ? `${name} tomorrow` : `${name} in ${n} days`;
+}
+
 export default function Today({ profile, entries, onSaved }: { profile: Profile | null; entries: Entry[]; onSaved: (e: Entry) => void }) {
   const now = new Date();
   const s = skyAt(now, profile?.chart);
@@ -32,8 +45,8 @@ export default function Today({ profile, entries, onSaved }: { profile: Profile 
     <main className="page today">
       <div className="lead">
       <button className="tab" onClick={() => document.getElementById("sky")?.scrollIntoView({ behavior: "smooth" })} aria-label="Read what today's sky means for you">
-        <Moon phase={s.moonPhase} size={22} label={s.phase} />
-        <span>{s.phase} moon in {s.moonSign}<span className="tab-pct">{Math.round(s.illumination * 100)}% lit</span></span>
+        <span className="tab-main"><Moon phase={s.moonPhase} size={26} label={s.phase} />{moonCountdown(s.nextFull, s.nextNew, now)}</span>
+        <span className="tab-sub">in {s.moonSign}, {SIGN_SENSE[s.moonSign] ?? "its own sign"}</span>
       </button>
       <h1>{hello}{profile ? `, ${profile.name.trim().split(/\s+/)[0]}` : ""}.</h1>
       <p className="sub">{todays.length ? "You already wrote today. Something else?" : "What's with you today?"}</p>
