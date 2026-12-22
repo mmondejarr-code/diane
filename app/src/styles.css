@@ -418,3 +418,6 @@ html[data-lift] .today .capture:not(.long) > .lang, html[data-lift] .today .capt
 .err.center { text-align: center; }
 .trouble textarea { text-align: left; }
 .slow { opacity: 0; animation: appear .8s ease 3s forwards; } /* only if it takes a while */
+
+/* A filled-in sign-in keeps the night's colors instead of the browser's pale yellow. */
+html[data-sheet="auth"] .field:autofill { -webkit-text-fill-color: #F6E7D6; caret-color: #F6E7D6; box-shadow: inset 0 0 0 100px #2A201C; }

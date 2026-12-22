@@ -43,10 +43,11 @@ export default function Welcome({ onIn, notice }: { onIn: () => Promise<void>; n
   return (
     <main className="page welcome">
       <Star />
-      <form onSubmit={submit} className="email-form" key={create ? "new" : "back"}>
+      <form onSubmit={submit} method="post" className="email-form" key={create ? "new" : "back"}>
         <p className="welcome-say">{create ? t("Hi, I'm Diane.", "Hola, soy Diane.") : t("Welcome back.", "Qué bueno que volviste.")}</p>
-        <input className="field" name="email" type="email" required autoComplete="email" placeholder={t("Email", "Correo")} aria-label={t("Email", "Correo")} />
-        <input className="field" name="password" type="password" required minLength={8} autoComplete={create ? "new-password" : "current-password"}
+        {/* "username" is what the phone looks for next to a password; with "email" it offers contacts, not the saved sign-in. */}
+        <input className="field" id="email" name="email" type="email" required autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder={t("Email", "Correo")} aria-label={t("Email", "Correo")} />
+        <input className="field" id="password" name="password" type="password" required minLength={create ? 8 : undefined} autoComplete={create ? "new-password" : "current-password"}
           placeholder={create ? t("Password, eight or more", "Contraseña, ocho o más") : t("Password", "Contraseña")} aria-label={t("Password", "Contraseña")} />
         {err && <p className="err" role="alert">{err}</p>}
         {note && <p className="door-note" role="status">{note}</p>}
