@@ -4,3 +4,5 @@
 
   ➜  Local:   http://localhost:5173/
   ➜  Network: use --host to expose
+1:08:21 AM [vite] (client) hmr update /src/components/Capture.tsx, /src/components/Thread.tsx, /src/components/LangSwitch.tsx
+1:08:21 AM [vite] (client) hmr update /src/styles.css

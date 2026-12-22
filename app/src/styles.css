@@ -313,3 +313,7 @@ html.vt[data-to="night"] { background: var(--night); }
 .reading-src { font: 11px var(--mono); color: var(--mute); margin: 14px 0 0; }
 @media (prefers-reduced-motion: reduce) { .reading, .reading-wait { animation: none; } }
 .reading-wait.quiet { animation: none; font-size: 13px; }
+
+/* The ember follows your voice while you speak (--voice is 0 to 1, set from the mic). */
+.mirror.on .ember { scale: calc(1 + var(--voice, 0) * .75); filter: brightness(calc(1 + var(--voice, 0) * .6)); }
+.mirror.on { box-shadow: inset 0 0 0 2px #2A1F18, 0 12px 30px rgba(42, 20, 10, .35), 0 0 calc(var(--voice, 0) * 70px) rgba(224, 80, 44, calc(var(--voice, 0) * .55)); }
