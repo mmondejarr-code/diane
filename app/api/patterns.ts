@@ -5,19 +5,18 @@ import { client, MODEL, json, authorized, missingKey, line, textOf, why, type En
 
 export const PLANTS = ["marigold", "rue", "rosemary", "lavender", "yarrow", "mugwort", "chamomile", "sage", "damiana", "passionflower"] as const;
 
-const Pattern = z.object({
-  title: z.string(),
-  reading: z.string(),
-  plant: z.enum(PLANTS),
-  evidence_ids: z.array(z.string()),
-  counter_ids: z.array(z.string()),
-  question: z.string(),
-  archetype: z.number().int(),
-  archetype_line: z.string(),
-});
-const Out = z.object({ patterns: z.array(Pattern) });
+// The app has already counted. Each pattern arrives with its numbers; Claude names it, reads it, and phrases it.
+interface PatternIn {
+  id: string; kind: "waking" | "dream" | "bridge"; shown: string; count: number; pool: number; trend: string; strength: number;
+  findings: { text: string; strength: number }[]; evidence: string[];
+}
 
-// Written by hand: structured outputs need every object closed and every field required.
+const Named = z.object({
+  id: z.string(), title: z.string(), key: z.string(), reading: z.string(), plant: z.enum(PLANTS), question: z.string(),
+  archetype: z.number().int(), card_holds: z.string(), card_echo: z.string(), card_echo_ids: z.array(z.string()), card_invitation: z.string(),
+});
+const Out = z.object({ patterns: z.array(Named) });
+const str = { type: "string" };
 const schema = {
   type: "object", additionalProperties: false, required: ["patterns"],
   properties: {
@@ -25,16 +24,10 @@ const schema = {
       type: "array",
       items: {
         type: "object", additionalProperties: false,
-        required: ["title", "reading", "plant", "evidence_ids", "counter_ids", "question", "archetype", "archetype_line"],
+        required: ["id", "title", "key", "reading", "plant", "question", "archetype", "card_holds", "card_echo", "card_echo_ids", "card_invitation"],
         properties: {
-          title: { type: "string" },
-          reading: { type: "string" },
-          plant: { type: "string", enum: [...PLANTS] },
-          evidence_ids: { type: "array", items: { type: "string" } },
-          counter_ids: { type: "array", items: { type: "string" } },
-          question: { type: "string" },
-          archetype: { type: "integer" },
-          archetype_line: { type: "string" },
+          id: str, title: str, key: str, reading: str, plant: { type: "string", enum: [...PLANTS] }, question: str,
+          archetype: { type: "integer" }, card_holds: str, card_echo: str, card_echo_ids: { type: "array", items: str }, card_invitation: str,
         },
       },
     },
@@ -42,32 +35,41 @@ const schema = {
 };
 
 const TASK = `
-## Task: patterns
-Look across all the entries below for patterns: links between mood, body, people, places, time, weather, dreams and the sky, including ones the user never asked about. Return up to 6, the strongest first.
+## Task: name and read the patterns
+The app has already done the counting. Each pattern below comes with its kind, how often it shows up, and its findings: the conditions under which it shows up more than usual, each rated ●●● Strong, ●●○ Some, ●○○ Maybe (○○○ means no condition stood out). You never invent a number, a finding or a link the app didn't find. Three kinds, never mixed:
+- waking: from day entries, compared with the user's other days.
+- dream: from dreams, compared with the user's other dreams. A dream's mood is the dream's, not the user's.
+- bridge: something from the days followed by something in dreams within two days, compared with dreams in general. Say "follows", never "causes".
 
-For each pattern:
-- title: a short plain name, in the user's language.
-- reading: 2-4 sentences in your voice. Specific first: the count and the user's own words. Then what it might mean (IFS: a part doing a job), labelled as a possibility. No markdown.
+For each pattern, return its id unchanged and:
+- title: a short, plain name in the user's language, 2 to 5 words ("Work at the full moon", "Water after your sister").
+- key: the strongest finding as a few words in the user's language, starting with "Mostly" or similar ("Mostly around full moons", "Mostly on Sundays"). Only from a Strong or Some finding; otherwise "".
+- reading: 2 to 4 sentences in your voice, specific before poetic: the count, then the user's own words from the entries, then what it might mean (IFS: a part doing a job), offered as a possibility. With only Maybe findings, say plainly it could be chance and more entries will tell. The sky never causes anything: it keeps meeting the pattern. No markdown.
 - plant: the herbarium plant whose meaning fits: marigold = grief, what you carry; rue = boundaries, saying no; rosemary = memory, the past returning; lavender = sleep; yarrow = the body, pain; mugwort = dreams; chamomile = anxiety; sage = endings, clearing; damiana = desire, love; passionflower = a mind that won't stop.
-- evidence_ids: ids of the entries that show the pattern. Only real ids from the list.
-- counter_ids: ids of entries where the condition happened but the pattern did not. Be honest: this is how the user can check you.
-- question: one question for the user.
-- archetype: only when the pattern clearly embodies one of the Tarot de Marseille's Major Arcana, its number (Marseille numbering: VIII is Justice, XI is Strength, XIII has no name); otherwise -1. Don't force it: most patterns have none. A recurring house in dreams may be La Maison Dieu; a cycle that keeps returning, La Roue de Fortune; a long suspension or waiting, Le Pendu.
-- archetype_line: if there is an archetype, one sentence in the user's language on how the pattern echoes the card, as an image to think with, never a verdict. The card's name is shown above it, so don't start with the name. Otherwise "".
-The cards: ${MAJORS.map((c) => `${c.n} ${c.fr || "(XIII, no name)"}`).join(", ")}.
-Include a sky pattern (moon phase, retrograde) only if the entries support it; if the user seems to believe in one the data does not support, you may report that as a pattern that made no difference.`;
+- question: one question to sit with, in the user's language.
+- archetype: only when the pattern clearly embodies one of the Tarot de Marseille's Major Arcana, its number (Marseille numbering: VIII is Justice, XI is Strength, XIII has no name); otherwise -1. Don't force it: most patterns have none.
+- card_holds: if there is an archetype, 2 to 3 sentences on what the card traditionally holds (its image and meaning in the Marseille tradition), labelled as tradition. Otherwise "".
+- card_echo: if there is an archetype, 2 to 3 sentences on how the user's pattern echoes the card, with the user's words. An image to think with, never a verdict. Otherwise "".
+- card_echo_ids: the ids of the entries card_echo draws on, from that pattern's own evidence. Otherwise [].
+- card_invitation: if there is an archetype, one or two sentences: a small practice or question the card offers for this pattern, which the user can decline. Otherwise "".
+The cards: ${MAJORS.map((c) => `${c.n} ${c.fr || "(XIII, no name)"}`).join(", ")}.`;
 
-// Claude can take more than the default 10 seconds to think.
 export const config = { maxDuration: 60 };
-
-// Any error, anywhere in the handler, comes back as a readable message instead of a bare 500.
 export const POST = (req: Request) => handle(req).catch((e) => { console.error(e); return json({ error: `Diane hit a server error (${why(e)})` }, 500); });
 
 async function handle(req: Request) {
   const noKey = missingKey(); if (noKey) return noKey;
   if (!(await authorized(req))) return json({ error: "Sign in first." }, 401);
-  const { entries = [], tz, lang } = (await req.json()) as { entries: EntryIn[]; tz?: string; lang?: string };
-  if (entries.length < 12) return json({ patterns: [], growing: true });
+  const { patterns = [], entries = [], tz, lang } = (await req.json()) as { patterns: PatternIn[]; entries: EntryIn[]; tz?: string; lang?: string };
+  if (!patterns.length) return json({ patterns: [] });
+
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  const dots = ["○○○", "●○○", "●●○", "●●●"];
+  const block = patterns.map((p) => [
+    `### ${p.id} (${p.kind}) — "${p.shown}": in ${p.count} of ${p.pool} ${p.kind === "waking" ? "day entries" : "dreams"}; trend: ${p.trend}`,
+    p.findings.length ? p.findings.map((f) => `- ${dots[f.strength]} ${f.text}`).join("\n") : "- ○○○ no condition stands out yet",
+    "Entries:", p.evidence.slice(0, 8).map((id) => byId.get(id)).filter(Boolean).map((e) => line(e!, tz)).join("\n"),
+  ].join("\n")).join("\n\n");
 
   try {
     const msg = await client.beta.messages.create({
@@ -77,23 +79,20 @@ async function handle(req: Request) {
       fallbacks: "default",
       output_config: { effort: "high", format: { type: "json_schema", schema } },
       system: [{ type: "text", text: CHARACTER + "\n" + TASK, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: entries.map((e) => line(e, tz)).join("\n\n") + (lang ? `\n\nWrite every field in this language: ${lang}.` : "") }],
+      messages: [{ role: "user", content: block + (lang ? `\n\nWrite every field in this language: ${lang}.` : "") }],
     });
     const parsed = Out.safeParse(JSON.parse(textOf(msg) || "{}"));
     if (!parsed.success) return json({ error: "Diane's notes came back unreadable. Try again." }, 502);
-
-    // The model proposes; code verifies. Unknown ids are dropped and every count is computed here.
-    const known = new Set(entries.map((e) => e.id));
-    const patterns = parsed.data.patterns.map((p) => {
-      const evidence = [...new Set(p.evidence_ids.filter((id) => known.has(id)))];
-      const counter = [...new Set(p.counter_ids.filter((id) => known.has(id) && !evidence.includes(id)))];
-      const total = evidence.length + counter.length;
-      const ratio = total ? evidence.length / total : 0;
-      const status = evidence.length >= 4 && ratio >= 0.6 ? "holds" : evidence.length >= 2 && ratio >= 0.5 ? "hunch" : "no_difference";
-      const archetype = p.archetype >= 0 && p.archetype <= 21 && p.archetype_line.trim() ? { card: p.archetype, line: p.archetype_line.trim() } : null;
-      return { title: p.title, reading: p.reading, plant: p.plant, question: p.question, archetype, evidence, counter, status, count: `${evidence.length} of ${total}` };
-    }).filter((p) => p.evidence.length + p.counter.length > 0);
-    return json({ patterns });
+    // The model phrases; code keeps the facts. Unknown ids and cards are dropped.
+    const ids = new Map(patterns.map((p) => [p.id, p]));
+    const named = parsed.data.patterns.filter((n) => ids.has(n.id)).map((n) => {
+      const p = ids.get(n.id)!;
+      const card = n.archetype >= 0 && n.archetype <= 21 && n.card_echo.trim()
+        ? { n: n.archetype, holds: n.card_holds, echo: n.card_echo, echoIds: n.card_echo_ids.filter((id) => p.evidence.includes(id)), invitation: n.card_invitation }
+        : null;
+      return { id: n.id, title: n.title, key: p.strength >= 2 ? n.key : "", reading: n.reading, plant: n.plant, question: n.question, card };
+    });
+    return json({ patterns: named });
   } catch (e: any) {
     console.error(e);
     return json({ error: e?.status === 401 ? "The Claude API key is missing or wrong." : `Diane couldn't read the patterns just now. (${why(e)})` }, 502);

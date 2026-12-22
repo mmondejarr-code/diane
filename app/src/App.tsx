@@ -85,7 +85,7 @@ export default function App() {
   const saved = (e: Entry) => setEntries((xs) => byDate([e, ...xs.filter((x) => x.id !== e.id)]));
   const removed = (id: string) => { setEntries((xs) => xs.filter((x) => x.id !== id)); location.hash = "entries"; };
   const open = at.startsWith("entry/") ? entries.find((e) => e.id === at.slice(6)) : undefined;
-  const tab = at.startsWith("entry/") || at === "you" || at === "library" ? "entries" : at;
+  const tab = at.startsWith("entry/") || at === "you" || at === "library" ? "entries" : at.startsWith("patterns") ? "patterns" : at;
   const me = <a className={"me" + (at === "you" || at === "library" ? " on" : "")} href={at === "you" ? "#today" : "#you"} aria-label={t("Settings", "Ajustes")}>{profile.name.trim()[0]?.toUpperCase() ?? "·"}</a>;
   return shell(sheetFor(at), (
     <>
@@ -95,7 +95,7 @@ export default function App() {
       {open && <EntryView key={open.id + open.created_at} entry={open} entries={entries} profile={profile} onChange={saved} onDelete={removed} />}
       {at.startsWith("entry/") && !open && <main className="page"><p className="sub">{t("That entry isn't here anymore.", "Esa entrada ya no está.")}</p><a className="link" href="#entries">‹ {t("Entries", "Entradas")}</a></main>}
       {at === "you" && <You profile={profile} onEditBirth={() => setEditing(true)} />}
-      {at === "patterns" && <Patterns entries={entries} />}
+      {at.startsWith("patterns") && <Patterns entries={entries} profile={profile} at={at} />}
       {at === "library" && <Library />}
     </>
   ), <>{me}<Nav at={tab} dark={at === "dream"} /></>);

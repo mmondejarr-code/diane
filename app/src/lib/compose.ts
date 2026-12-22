@@ -3,6 +3,7 @@ import { skyAt } from "./sky";
 import { here, placeName, weatherAt } from "./geo";
 import { searchLocal } from "./library";
 import { t, ui } from "./i18n";
+import type { Pattern } from "./findings";
 
 export const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -61,8 +62,40 @@ export async function redate(entry: Entry, when: Date, profile: Profile | null):
   return { ...entry, ...patch };
 }
 
-export async function readPatterns(entries: Entry[]) {
-  return post("/api/patterns", { entries, tz, lang: ui === "es" ? "Spanish" : "English" });
+// ---------- patterns ----------
+// The app counts (findings.ts); Claude only names and reads. Readings are kept on this device and asked for again
+// only for patterns that are new or have grown by a fifth, so opening Patterns is free most of the time.
+export interface Card { n: number; holds: string; echo: string; echoIds: string[]; invitation: string }
+export interface Named { id: string; title: string; key: string; reading: string; plant: string; question: string; card: Card | null; count?: number }
+const NAMED = () => `diane:patterns:${ui}`;
+export function namedPatterns(): Record<string, Named> { try { return JSON.parse(localStorage.getItem(NAMED()) ?? "{}"); } catch { return {}; } }
+export function needsReading(found: Pattern[], named = namedPatterns()) {
+  return found.filter((p) => { const n = named[p.id]; return !n || !n.count || p.count >= n.count * 1.2 + 1; });
+}
+export async function readPatterns(found: Pattern[], entries: Entry[]): Promise<Record<string, Named>> {
+  const named = namedPatterns(), todo = needsReading(found, named);
+  if (!todo.length) return named;
+  const ids = new Set(todo.flatMap((p) => p.evidence.slice(0, 8)));
+  const r = await post("/api/patterns", { patterns: todo, entries: entries.filter((e) => ids.has(e.id)), tz, lang: ui === "es" ? "Spanish" : "English" });
+  for (const n of r.patterns as Named[]) named[n.id] = { ...n, count: todo.find((p) => p.id === n.id)?.count };
+  localStorage.setItem(NAMED(), JSON.stringify(named));
+  return named;
+}
+
+// Asking Diane about one pattern. The conversation is kept with the pattern, on this device.
+export interface Asked { who: "you" | "diane"; text: string }
+const ASKED = (id: string) => `diane:ask:${id}`;
+export const askedAbout = (id: string): Asked[] => { try { return JSON.parse(localStorage.getItem(ASKED(id)) ?? "[]"); } catch { return []; } };
+export async function askAbout(p: Pattern, n: Named | undefined, entries: Entry[], question: string): Promise<Asked[]> {
+  const before = askedAbout(p.id);
+  const ids = new Set(p.evidence.slice(0, 24));
+  const r = await post("/api/ask", {
+    pattern: { id: p.id, kind: p.kind, shown: p.shown, count: p.count, pool: p.pool, findings: p.findings.map((f) => ({ text: f.text, strength: f.strength })), title: n?.title, reading: n?.reading },
+    entries: entries.filter((e) => ids.has(e.id)), talk: before, question, tz, lang: ui === "es" ? "Spanish" : "English",
+  });
+  const after = [...before, { who: "you" as const, text: question }, { who: "diane" as const, text: r.answer as string }];
+  localStorage.setItem(ASKED(p.id), JSON.stringify(after));
+  return after;
 }
 
 // Today's reading of the sky against this person's chart. One per day, kept on this device.
