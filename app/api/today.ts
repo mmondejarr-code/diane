@@ -26,10 +26,9 @@ export const config = { maxDuration: 60 };
 // Any error, anywhere in the handler, comes back as a readable message instead of a bare 500.
 export const POST = (req: Request) => handle(req).catch((e) => { console.error(e); return json({ error: `Diane hit a server error (${why(e)})` }, 500); });
 
-// `trusted` is only for the server's own health check, which has already been let in.
-export async function handle(req: Request, trusted = false) {
+async function handle(req: Request) {
   const noKey = missingKey(); if (noKey) return noKey;
-  if (!trusted && !(await authorized(req))) return json({ error: "Sign in first." }, 401);
+  if (!(await authorized(req))) return json({ error: "Sign in first." }, 401);
   const { profile, sky, recent = [], tz, lang = "en" } = (await req.json()) as { profile: any; sky: any; recent?: EntryIn[]; tz?: string; lang?: string };
   if (!profile?.chart?.planets) return json({ error: "No chart yet." }, 400);
 
