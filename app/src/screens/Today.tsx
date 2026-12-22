@@ -3,6 +3,7 @@ import Moon from "../components/Moon";
 import type { Entry, Profile } from "../lib/db";
 import { useEffect, useState } from "react";
 import { daysUntil, skyAt } from "../lib/sky";
+import { quip } from "../lib/quips";
 import { todaysReading, type Reading } from "../lib/compose";
 import { aspect, phase, planet, sign, t, ui } from "../lib/i18n";
 
@@ -67,13 +68,12 @@ export default function Today({ profile, entries, onSaved }: { profile: Profile 
     if (more) window.scrollTo({ top: 0, behavior: "smooth" });
   }, [more]);
   useEffect(() => () => document.documentElement.removeAttribute("data-lift"), []);
-  const todays = entries.filter((e) => new Date(e.created_at).toDateString() === now.toDateString());
   return (
     <main className="page today">
       <Capture kind="day" profile={profile} onSaved={onSaved} head={<>
         <p className="lab">{moonCountdown(s.nextFull, s.nextNew, now)}</p>
         <h1>{hello}{profile ? `, ${profile.name.trim().split(/\s+/)[0]}` : ""}.</h1>
-        <p className="sub">{todays.length ? t("You already wrote today. Something else?", "Ya escribiste hoy. ¿Algo más?") : t("Tap the mirror. I've got all night.", "Toca el espejo. Tengo toda la noche.")}</p>
+        <p className="sub">{quip(now, s, entries, profile)}</p>
       </>} />
       {/* What the sky means for this person comes first; the raw positions sit under it as fine print. */}
       <section className={"reading" + (more ? " open" : "")} id="sky" aria-label={t("Your sky today", "Tu cielo hoy")}>
