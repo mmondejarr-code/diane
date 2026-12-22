@@ -1,21 +1,33 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { unglue } from "../lib/unglue";
 import Mirror from "./Mirror";
 import Thread from "./Thread";
 import LangSwitch from "./LangSwitch";
 import { useVoice, canListen } from "../lib/voice";
 import { saveAndAsk } from "../lib/compose";
-import type { Entry, Profile } from "../lib/db";
+import { deleteEntry, type Entry, type Profile } from "../lib/db";
 import { t } from "../lib/i18n";
 
 // Speak (or write) one entry, save it, then show Diane's reply.
 // `head` (the greeting) sits under the mirror and folds away while you speak.
-export default function Capture({ kind, profile, onSaved, dark, head }: { kind: Entry["kind"]; profile: Profile | null; onSaved: (e: Entry) => void; dark?: boolean; head?: ReactNode }) {
+export default function Capture({ kind, profile, onSaved, onDeleted, dark, head }: { kind: Entry["kind"]; profile: Profile | null; onSaved: (e: Entry) => void; onDeleted?: (id: string) => void; dark?: boolean; head?: ReactNode }) {
   const v = useVoice();
   const [writing, setWriting] = useState(!canListen);
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<{ entry: Entry; error: string | null } | null>(null);
   const [unfold, setUnfold] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
+  // Throwing away what you just said takes two taps, so a slip doesn't lose it.
+  const [sure, setSure] = useState(false);
+  useEffect(() => { if (!sure) return; const k = setTimeout(() => setSure(false), 4000); return () => clearTimeout(k); }, [sure]);
+  function discard() {
+    if (!sure) return setSure(true);
+    v.setText(""); setSure(false); setWriting(!canListen);
+  }
+  async function removeSaved() {
+    if (!last || !confirm(t("Delete this entry? This can't be undone.", "¿Borrar esta entrada? No se puede deshacer."))) return;
+    await deleteEntry(last.entry.id); onDeleted?.(last.entry.id); setLast(null);
+  }
 
   async function save() {
     const text = v.text.trim();
@@ -70,14 +82,18 @@ export default function Capture({ kind, profile, onSaved, dark, head }: { kind: 
       )}
       <div className="row">
         {!writing && !hasText && !busy && <button className="link" onClick={() => { setWriting(true); setTimeout(() => area.current?.focus(), 50); }}>{t("Write instead", "Mejor escribo")}</button>}
-        {hasText && !v.listening && !busy && <button className="btn" onClick={save}>{t("Save", "Guardar")}</button>}
+        {hasText && !v.listening && !busy && <>
+          <button className={"link" + (sure ? " danger" : "")} onClick={discard}>{sure ? t("Delete it all?", "¿Borrar todo?") : t("Delete", "Borrar")}</button>
+          <button className="btn" onClick={save}>{t("Save", "Guardar")}</button>
+        </>}
       </div>
       {last && !busy && (
         <button className={"said kept" + (fold ? " folded" : "")} onClick={() => setUnfold(true)} disabled={!fold}>
-          <span>{said}</span>
+          <span>{unglue(said)}</span>
           {fold && <small>{t(`${words} words · tap to read all`, `${words} palabras · toca para leer todo`)}</small>}
         </button>
       )}
+      {last && !busy && <button className="link quiet-del" onClick={removeSaved}>{t("Delete entry", "Borrar entrada")}</button>}
       {last && <Thread key={last.entry.id} entry={last.entry} profile={profile} error={last.error} dark={dark}
         onChange={(e) => { setLast({ entry: e, error: null }); onSaved(e); }} />}
     </section>

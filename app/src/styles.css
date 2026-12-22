@@ -134,6 +134,7 @@ html[data-lift] .today .capture:not(.long) > .mirror-wrap { opacity: 0; transfor
 .said textarea { display: block; background: transparent; border: 0; border-radius: 0; padding: 0; font: 300 17px/1.5 var(--serif); font-variation-settings: "opsz" 14; color: var(--said);
   field-sizing: content; min-height: 3em; max-height: 46dvh; resize: none; overflow-y: auto; scrollbar-width: none; }
 .said textarea::-webkit-scrollbar { display: none; }
+.said textarea:focus, .said textarea:focus-visible { outline: none; border: 0; }
 .said textarea::placeholder { color: var(--mute); font-style: italic; }
 .capture.long .said { margin-top: 18px; }
 .capture.long .said::before { display: none; }
@@ -276,7 +277,7 @@ html[data-lift] .today .capture:not(.long) > .mirror-wrap { opacity: 0; transfor
 .entry-view { text-align: left; }
 .back { padding-left: 0; }
 .entry-view .when { font: 600 11px var(--label); letter-spacing: 1px; text-transform: uppercase; color: var(--mute); margin: 2px 0 10px; }
-.text.big { font: 400 19px/1.45 var(--serif); white-space: pre-wrap; margin: 0 0 6px; }
+.text.big { font: 300 17px/1.6 var(--serif); font-variation-settings: "opsz" 14; white-space: pre-wrap; margin: 0 0 6px; }
 .edit { display: grid; gap: 10px; margin-bottom: 16px; }
 .edit label { display: grid; gap: 4px; font: 600 11px var(--label); text-transform: uppercase; letter-spacing: 1px; color: var(--mute); }
 .block { background: var(--card); border-radius: 18px; padding: 16px 18px; margin-top: 14px; display: grid; gap: 10px; box-shadow: var(--shadow); }
@@ -315,6 +316,8 @@ html[data-lift] .today .capture:not(.long) > .mirror-wrap { opacity: 0; transfor
 .tarot-title { font: italic 600 18px var(--serif); }
 .tarot-line { font: 300 15px/1.4 var(--serif); color: var(--soft); margin-top: 4px; }
 .tarot-credit { font: 500 10px/1.4 var(--label); color: var(--mute); margin-top: 10px; }
+
+.quiet-del { display: flex; margin: 8px auto 0; font-size: 10px; color: var(--mute); }
 
 /* the new Patterns: plant cards, findings with dots, the card page */
 .lab.accent { color: var(--accent); }

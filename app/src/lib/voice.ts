@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { joinPieces } from "./unglue";
 
 // Browser speech-to-text where it exists (Safari, Chrome). Elsewhere the keyboard's own mic does the job.
 const SR: any = typeof window !== "undefined" && ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
@@ -64,9 +65,9 @@ export function useVoice() {
     const base = latest.current ? latest.current.replace(/\s+$/, "") + " " : "";
     r.onresult = (ev: any) => {
       tries.current = 0;
-      let s = "";
-      for (let i = 0; i < ev.results.length; i++) s += ev.results[i][0].transcript;
-      setText(base + s);
+      const parts: string[] = [];
+      for (let i = 0; i < ev.results.length; i++) parts.push(ev.results[i][0].transcript);
+      setText(joinPieces([base, ...parts]) + (base && !parts.length ? " " : ""));
     };
     r.onstart = () => { if (!meter) startMeter(); wake(); };
     // Safari ends listening after a pause or a hiccup. While you haven't stopped, start again, keeping what was said.

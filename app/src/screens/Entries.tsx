@@ -1,3 +1,4 @@
+import { unglue } from "../lib/unglue";
 import { useEffect, useMemo, useState } from "react";
 import { moonLines, writeMoonLines } from "../lib/compose";
 import Moon from "../components/Moon";
@@ -108,7 +109,7 @@ export default function Entries({ entries }: { entries: Entry[] }) {
                             <Moon phase={e.sky.moonPhase} size={16} label={phase(e.sky.phase)} />
                             <span>{new Date(e.created_at).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}{e.kind === "dream" ? t(" · dream", " · sueño") : ""} · {t("moon in", "luna en")} {sign(e.sky.moonSign)}{e.place?.name ? ` · ${e.place.name}` : ""}</span>
                           </div>
-                          <p className="text">{e.text}</p>
+                          <p className="text">{unglue(e.text)}</p>
                           {e.asking && <p className="asked">{t("Diane asked you something ›", "Diane te preguntó algo ›")}</p>}
                         </a>
                       ))}

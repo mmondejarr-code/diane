@@ -101,8 +101,8 @@ export default function App() {
   const me = <a className={"me" + (at === "you" || at === "library" ? " on" : "")} href={at === "you" ? "#today" : "#you"} aria-label={t("Settings", "Ajustes")}>{profile.name.trim()[0]?.toUpperCase() ?? "·"}</a>;
   return shell(sheetFor(at), (
     <>
-      {at === "today" && <Today profile={profile} entries={entries} onSaved={saved} />}
-      {at === "dream" && <Dream profile={profile} onSaved={saved} />}
+      {at === "today" && <Today profile={profile} entries={entries} onSaved={saved} onDeleted={(id) => setEntries((xs) => xs.filter((x) => x.id !== id))} />}
+      {at === "dream" && <Dream profile={profile} onSaved={saved} onDeleted={(id) => setEntries((xs) => xs.filter((x) => x.id !== id))} />}
       {at === "entries" && <Entries entries={entries} />}
       {open && <EntryView key={open.id + open.created_at} entry={open} entries={entries} profile={profile} onChange={saved} onDelete={removed} />}
       {at.startsWith("entry/") && !open && <main className="page"><p className="sub">{t("That entry isn't here anymore.", "Esa entrada ya no está.")}</p><a className="link" href="#entries">‹ {t("Entries", "Entradas")}</a></main>}

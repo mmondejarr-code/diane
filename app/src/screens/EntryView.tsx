@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Moon from "../components/Moon";
 import Thread from "../components/Thread";
+import { unglue } from "../lib/unglue";
 import { deleteEntry, updateEntry, type Entry, type Profile } from "../lib/db";
 import { redate } from "../lib/compose";
 import { transitsTo } from "../lib/sky";
@@ -28,7 +29,7 @@ export default function EntryView({ entry, entries, profile, onChange, onDelete 
   entry: Entry; entries: Entry[]; profile: Profile | null; onChange: (e: Entry) => void; onDelete: (id: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const [text, setText] = useState(entry.text);
+  const [text, setText] = useState(unglue(entry.text));
   const [when, setWhen] = useState(local(entry.created_at));
   const [busy, setBusy] = useState(false);
   const s = entry.sky;
@@ -68,10 +69,10 @@ export default function EntryView({ entry, entries, profile, onChange, onDelete 
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} />
           <label>{t("Date and time", "Fecha y hora")}<input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></label>
           <p className="fine">{t("Changing the date moves the entry's sky with it.", "Si cambias la fecha, el cielo de la entrada se mueve con ella.")}</p>
-          <div className="row"><button className="btn" onClick={save} disabled={busy}>{t("Save", "Guardar")}</button><button className="link" onClick={() => { setEditing(false); setText(entry.text); setWhen(local(entry.created_at)); }}>{t("Cancel", "Cancelar")}</button></div>
+          <div className="row"><button className="btn" onClick={save} disabled={busy}>{t("Save", "Guardar")}</button><button className="link" onClick={() => { setEditing(false); setText(unglue(entry.text)); setWhen(local(entry.created_at)); }}>{t("Cancel", "Cancelar")}</button></div>
         </div>
       ) : (
-        <p className="text big">{entry.text}</p>
+        <p className="text big">{unglue(entry.text)}</p>
       )}
       <Thread entry={entry} profile={profile} onChange={onChange} />
 

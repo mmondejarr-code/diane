@@ -1,3 +1,4 @@
+import { unglue } from "../lib/unglue";
 import { useEffect, useMemo, useState } from "react";
 import type { Entry, Profile } from "../lib/db";
 import { askAbout, askedAbout, namedPatterns, needsReading, readPatterns, type Asked, type Named } from "../lib/compose";
@@ -153,7 +154,7 @@ function PatternPage({ p, n, entries, byId }: { p: Pattern; n?: Named; entries: 
       {(all ? shown : shown.slice(0, 5)).map((e) => (
         <a key={e.id} href={"#entry/" + e.id} className={"entry " + e.kind}>
           <div className="meta"><span>{date(e.created_at)}{e.kind === "dream" ? t(" · dream", " · sueño") : ""}</span></div>
-          <p className="text">{e.text}</p>
+          <p className="text">{unglue(e.text)}</p>
         </a>
       ))}
       {shown.length > 5 && !all && <button className="link" onClick={() => setAll(true)}>{t(`Show all ${shown.length}`, `Ver las ${shown.length}`)}</button>}
