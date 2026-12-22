@@ -73,11 +73,10 @@ export default function App() {
       </>
     );
   };
-  const word = <p className="wordmark" aria-hidden>Diane</p>;
 
   if (!ready) return shell("auth", null);
-  if (recovering) return shell("auth", <NewPassword onDone={() => setRecovering(false)} />, word);
-  if (!user) return shell("auth", <Welcome onIn={load} />, word);
+  if (recovering) return shell("auth", <NewPassword onDone={() => setRecovering(false)} />);
+  if (!user) return shell("auth", <Welcome onIn={load} />);
   if (locked && lockSettings()) return shell("up", <Lock onOpen={() => setLocked(false)} />);
   if (!profile || editing) return shell("up", <Onboarding initial={profile} onDone={(p) => { setProfile(p); setEditing(false); location.hash = "today"; }} />);
 
