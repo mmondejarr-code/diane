@@ -5,6 +5,15 @@ import { t } from "../lib/i18n";
 // Google sign-in shows only once it is turned on in Supabase (Authentication → Providers → Google) and VITE_GOOGLE_LOGIN=on in Vercel.
 const GOOGLE = import.meta.env.VITE_GOOGLE_LOGIN === "on";
 
+// The app icon's star (after the big star of the Marseille Star card), drawn so it stays sharp.
+const Star = () => (
+  <svg className="door-star" viewBox="-200 -200 400 400" aria-hidden>
+    <g fill="#E0623F"><path d="M0-193L24 0 0 193-24 0Z" /><path d="M-193 0L0-24 193 0 0 24Z" />
+      <path d="M0-134L24 0 0 134-24 0Z" transform="rotate(45)" /><path d="M0-134L24 0 0 134-24 0Z" transform="rotate(-45)" /></g>
+    <circle r="41" fill="#F2D9B8" />
+  </svg>
+);
+
 export default function Welcome({ onIn }: { onIn: () => void }) {
   const [create, setCreate] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -26,6 +35,7 @@ export default function Welcome({ onIn }: { onIn: () => void }) {
 
   return (
     <main className="page welcome">
+      <Star />
       <form onSubmit={submit} className="email-form" key={create ? "new" : "back"}>
         <p className="welcome-say">{create ? t("Hi, I'm Diane.", "Hola, soy Diane.") : t("Welcome back.", "Qué bueno que volviste.")}</p>
         <input className="field" name="email" type="email" required autoComplete="email" placeholder={t("Email", "Correo")} aria-label={t("Email", "Correo")} />
