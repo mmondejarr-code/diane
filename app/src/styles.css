@@ -169,6 +169,12 @@ html[data-lift] .today .capture:not(.long) > .mirror-wrap { opacity: 0; transfor
 .reading-wait.quiet { animation: none; font-size: 14px; }
 .dreamlink { display: block; margin-top: 18px; color: var(--accent); text-decoration: none; font: italic 17px var(--serif); }
 
+.note { position: relative; margin-top: 22px; text-align: left; padding: 2px 34px 2px 14px; border-left: 2px solid var(--accent); }
+.note > p:nth-child(2) { font: italic 400 17px/1.4 var(--serif); margin-top: 6px; }
+.note-x { position: absolute; right: 0; top: -6px; width: 36px; height: 36px; border: 0; background: none; color: var(--mute); font: 400 22px var(--label); }
+.moonline { font: italic 400 15px/1.35 var(--serif); color: var(--soft); margin-top: 4px; }
+.today:has(.capture.talking) .note { display: none; }
+
 /* ---------- sign in, new password, lock ---------- */
 .welcome .email-form { margin-top: 10px; }
 .email-form { display: grid; gap: 10px; }

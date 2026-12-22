@@ -4,6 +4,8 @@ import type { Entry, Profile } from "../lib/db";
 import { useEffect, useState } from "react";
 import { daysUntil, skyAt } from "../lib/sky";
 import { quip } from "../lib/quips";
+import { findPatterns, strengthWord } from "../lib/findings";
+import { currentNote, dismissNote, maybeNote } from "../lib/compose";
 import { todaysReading, type Reading } from "../lib/compose";
 import { aspect, phase, planet, sign, t, ui } from "../lib/i18n";
 
@@ -68,6 +70,14 @@ export default function Today({ profile, entries, onSaved }: { profile: Profile 
     if (more) window.scrollTo({ top: 0, behavior: "smooth" });
   }, [more]);
   useEffect(() => () => document.documentElement.removeAttribute("data-lift"), []);
+  // Now and then she leaves a note of her own, about something she noticed.
+  const [note, setNote] = useState<string | null>(currentNote());
+  useEffect(() => {
+    if (!profile) return;
+    const f = findPatterns(entries, profile.chart);
+    const finds = [...f.waking, ...f.dream, ...f.bridge].flatMap((p) => p.findings.filter((x) => x.strength >= 2).map((x) => `${p.shown}: ${x.text} (${strengthWord(x.strength)})`)).slice(0, 6);
+    maybeNote(entries, finds, profile.name.trim().split(/\s+/)[0]).then(setNote).catch(() => {});
+  }, [entries.length]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <main className="page today">
       <Capture kind="day" profile={profile} onSaved={onSaved} head={<>
@@ -75,6 +85,13 @@ export default function Today({ profile, entries, onSaved }: { profile: Profile 
         <h1>{hello}{profile ? `, ${profile.name.trim().split(/\s+/)[0]}` : ""}.</h1>
         <p className="sub">{quip(now, s, entries, profile)}</p>
       </>} />
+      {note && (
+        <aside className="note">
+          <p className="lab accent">{t("A note from Diane", "Una nota de Diane")}</p>
+          <p>{note}</p>
+          <button className="note-x" onClick={() => { dismissNote(); setNote(null); }} aria-label={t("Put the note away", "Guardar la nota")}>×</button>
+        </aside>
+      )}
       {/* What the sky means for this person comes first; the raw positions sit under it as fine print. */}
       <section className={"reading" + (more ? " open" : "")} id="sky" aria-label={t("Your sky today", "Tu cielo hoy")}>
         <h2 className="reading-label">{t("Your sky today", "Tu cielo hoy")}</h2>

@@ -113,3 +113,31 @@ export async function todaysReading(profile: Profile, entries: Entry[]): Promise
   localStorage.setItem(key, JSON.stringify(out));
   return out;
 }
+
+// ---------- Diane's own words: a sentence for each past moon, and a note now and then ----------
+const MOONS = () => `diane:moons:${ui}`;
+export const moonLines = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(MOONS()) ?? "{}"); } catch { return {}; } };
+// A finished moon never changes, so its sentence is written once and kept on this device.
+export async function writeMoonLines(chapters: { key: string; title: string; entries: Entry[] }[]) {
+  const have = moonLines(), todo = chapters.filter((c) => !have[c.key] && c.entries.length >= 2).slice(0, 8);
+  if (!todo.length) return have;
+  const r = await post("/api/notes", { task: "moons", moons: todo, tz, lang: ui === "es" ? "Spanish" : "English" });
+  for (const m of r.moons as { key: string; line: string }[]) have[m.key] = m.line;
+  localStorage.setItem(MOONS(), JSON.stringify(have));
+  return have;
+}
+
+// A note on Today, at most every three days and only after a few new entries. She may have nothing to say.
+interface Kept { at: number; note: string; seen: number; gone?: boolean }
+const NOTE = () => `diane:note:${ui}`;
+const kept = (): Kept | null => { try { return JSON.parse(localStorage.getItem(NOTE()) ?? "null"); } catch { return null; } };
+export function currentNote(): string | null { const k = kept(); return k && !k.gone && k.note && Date.now() - k.at < 3 * 864e5 ? k.note : null; }
+export function dismissNote() { const k = kept(); if (k) localStorage.setItem(NOTE(), JSON.stringify({ ...k, gone: true })); }
+export async function maybeNote(entries: Entry[], findings: string[], name: string): Promise<string | null> {
+  const k = kept();
+  if (entries.length < 5) return null;
+  if (k && (Date.now() - k.at < 3 * 864e5 || entries.length - k.seen < 3)) return currentNote();
+  const r = await post("/api/notes", { task: "note", entries: entries.slice(0, 40), findings, last: k?.note, name, tz, lang: ui === "es" ? "Spanish" : "English" });
+  localStorage.setItem(NOTE(), JSON.stringify({ at: Date.now(), note: r.note ?? "", seen: entries.length }));
+  return r.note || null;
+}

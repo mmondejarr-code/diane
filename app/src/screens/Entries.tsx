@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { moonLines, writeMoonLines } from "../lib/compose";
 import Moon from "../components/Moon";
 import type { Entry } from "../lib/db";
 import { lunarCycle } from "../lib/sky";
@@ -49,6 +50,20 @@ export default function Entries({ entries }: { entries: Entry[] }) {
     return out;
   }, [shown]);
 
+  // Diane's sentence for each finished moon, written once and kept.
+  const [lines, setLines] = useState(moonLines());
+  useEffect(() => {
+    const done = new Map<string, { key: string; title: string; entries: Entry[] }>();
+    const today = lunarCycle(new Date()).start.getTime();
+    for (const e of entries) {
+      const c = lunarCycle(new Date(e.created_at)); if (c.start.getTime() === today) continue;
+      const key = c.start.toISOString();
+      if (!done.has(key)) done.set(key, { key, title: `The ${c.fullSign} full moon`, entries: [] });
+      done.get(key)!.entries.push(e);
+    }
+    writeMoonLines([...done.values()]).then(setLines).catch(() => {});
+  }, [entries.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const FILTERS: [Show, string][] = [["all", t("All", "Todo")], ["day", t("Days", "Días")], ["dream", t("Dreams", "Sueños")], ["asked", t("Diane asked", "Diane preguntó")]];
 
   return (
@@ -80,6 +95,7 @@ export default function Entries({ entries }: { entries: Entry[] }) {
                   <h2>{ch.now ? t("This moon", "Esta luna") : ch.title}<span className="arrow" aria-hidden>›</span></h2>
                   <span>{ch.now ? `${ch.title} · ` : ""}{ch.range} · {n === 1 ? t("1 entry", "1 entrada") : t(`${n} entries`, `${n} entradas`)}</span>
                 </button>
+                {!ch.now && lines[ch.key] && <p className="moonline">{lines[ch.key]}</p>}
                 {isOpen && ch.days.map(([day, list]) => {
                   if (left <= 0) return null;
                   const shownHere = list.slice(0, left); left -= shownHere.length;
