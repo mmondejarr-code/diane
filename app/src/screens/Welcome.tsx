@@ -27,7 +27,7 @@ export default function Welcome({ onIn }: { onIn: () => void }) {
   return (
     <main className="page welcome">
       <form onSubmit={submit} className="email-form" key={create ? "new" : "back"}>
-        <p className="welcome-say">{create ? t("Hi, I'm Diane.", "Hola, soy Diane.") : t("Welcome back, honey.", "Qué bueno que volviste, cariño.")}</p>
+        <p className="welcome-say">{create ? t("Hi, I'm Diane.", "Hola, soy Diane.") : t("Welcome back.", "Qué bueno que volviste.")}</p>
         <input className="field" name="email" type="email" required autoComplete="email" placeholder={t("Email", "Correo")} aria-label={t("Email", "Correo")} />
         <input className="field" name="password" type="password" required minLength={8} autoComplete={create ? "new-password" : "current-password"}
           placeholder={create ? t("Password, eight or more", "Contraseña, ocho o más") : t("Password", "Contraseña")} aria-label={t("Password", "Contraseña")} />
