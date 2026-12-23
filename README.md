@@ -203,7 +203,7 @@ Diane can say what a moon phase traditionally invites, such as release at the wa
 - Transcription, then extraction of mood, energy, themes, people, and dream symbols
 - A sky snapshot on every entry: moon phase and sign, transits to the natal chart, retrogrades, eclipses
 - Timeline of entries
-- **The sky stays with the entries.** There is no separate sky page. Each entry carries its sky snapshot, and opening an entry shows that sky in detail: the fact (with dates and durations), what the tradition says it invites (labeled), and what the user's record shows for past occurrences.
+- **The sky stays with the entries.** There is no separate sky page, only a small explainer of how the moon works (tap the moon): a wheel to slide through the month, with the phase, the sign, and when she changes. Each entry carries its sky snapshot, and opening an entry shows that sky in detail: the fact (with dates and durations), what the tradition says it invites (labeled), and what the user's record shows for past occurrences.
 - Location and weather on every entry
 - **Photos, stickers and collages:** add a photo to a meaningful entry, tap something in it to cut out a sticker (done on the phone), and glue stickers into collages. Diane is never sent pictures.
 - **From paper:** photograph a page of a paper diary; the handwriting is copied out for the user to check, and the entry is filed (with its sky) under the day the page says.

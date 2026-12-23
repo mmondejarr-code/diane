@@ -1,5 +1,5 @@
 import { addEntry, accessToken, listEntries, updateEntry, type Entry, type Profile } from "./db";
-import { lunarCycle, skyAt } from "./sky";
+import { lunarCycle, moonSignAt, nextIngress, skyAt, turnsFrom } from "./sky";
 import { here, placeName, weatherAt } from "./geo";
 import { searchLocal } from "./library";
 import { t, ui } from "./i18n";
@@ -184,6 +184,9 @@ export function askAbout(p: Pattern, n: Named | undefined, entries: Entry[], que
   });
 }
 
+// The Moon's next change of sign, and the sign the coming full moon falls in, so the day's reading doesn't stop at this morning.
+function moonAhead() { const n = nextIngress(); return { nextSign: n.sign, nextSignAt: n.at.toISOString(), fullSign: moonSignAt(turnsFrom(new Date()).full) }; }
+
 // Today's reading of the sky against this person's chart. One per day, kept on this device.
 export interface Reading { line: string; more: string; sources: string[] }
 export async function todaysReading(profile: Profile, entries: Entry[]): Promise<Reading> {
@@ -192,7 +195,7 @@ export async function todaysReading(profile: Profile, entries: Entry[]): Promise
   if (kept?.line) return kept;
   return once(key, async () => {
     const recent = entries.slice(0, 12);
-    const r = (await post("/api/today", { profile, sky: skyAt(new Date(), profile.chart), recent: recent.map(slim), tz, lang: lang() })) as Reading;
+    const r = (await post("/api/today", { profile, sky: { ...skyAt(new Date(), profile.chart), ...moonAhead() }, recent: recent.map(slim), tz, lang: lang() })) as Reading;
     device.keys().filter((k) => k.startsWith("reading:")).forEach(device.del); // keep only today's
     device.set(key, { ...r, ids: recent.map((e) => e.id) });
     return r;

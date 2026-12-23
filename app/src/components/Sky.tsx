@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
-import { skyAt, SIGNS } from "../lib/sky";
+import { nextIngress, skyAt, SIGNS } from "../lib/sky";
 import { FIGURES } from "../lib/figures";
-import { phase, sign, t } from "../lib/i18n";
+import { locale, phase, sign, t } from "../lib/i18n";
 
 const GLYPH = ["♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓"];
 
@@ -108,13 +108,19 @@ export default function Sky({ initial }: { initial?: string }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const lit = Math.round(s.illumination * 100);
+  // On the day she changes sign, say when. Found once and kept until it happens.
+  const turn = useRef<{ at: Date; sign: string } | null>(null);
+  if (!turn.current || +turn.current.at <= Date.now()) turn.current = nextIngress();
+  const { at, sign: next } = turn.current, soon = +at - Date.now() < 18 * 3600e3, clock = at.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
   return (
     <div className="sky-bg" aria-hidden={false}>
       <canvas ref={ref} aria-hidden />
-      <p className="sky-label">
+      <a className="sky-label" href="#moon" aria-label={t(`How the moon works. Moon in ${s.moonSign}, ${lit}% lit`, `Cómo funciona la luna. Luna en ${sign(s.moonSign)}, ${lit}% iluminada`)}>
         {t(`Moon in ${s.moonSign}`, `Luna en ${sign(s.moonSign)}`)} <span className="glyph">{GLYPH[gi]}{"\uFE0E"}</span> · {t(`${lit}% lit`, `${lit}% iluminada`)}
-        <b>{phase(s.phase)}</b>
-      </p>
+        <b>{phase(s.phase)} <i aria-hidden>›</i></b>
+        {soon && <small>{t(`Enters ${next} at ${clock}`, `Entra en ${sign(next)} a las ${clock}`)}</small>}
+      </a>
+      <a className="sky-moon" href="#moon" tabIndex={-1} aria-hidden />
     </div>
   );
 }

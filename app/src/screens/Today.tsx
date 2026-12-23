@@ -4,7 +4,7 @@ import type { Entry, Profile } from "../lib/db";
 import { useEffect, useMemo, useState } from "react";
 import { glide } from "../lib/motion";
 import { countPatterns } from "../lib/counting";
-import { daysUntil, skyAt, turnsFrom } from "../lib/sky";
+import { daysUntil, moonSignAt, skyAt, turnsFrom } from "../lib/sky";
 import { arrived, type Letter } from "../lib/letters";
 import { quip, unanswered } from "../lib/quips";
 import { strengthWord } from "../lib/findings";
@@ -49,8 +49,10 @@ const SIGN_SENSE_ES: Record<string, string> = {
 function moonCountdown(full: string, fresh: string, now: Date) {
   const days = (iso: string) => { const d = new Date(iso); return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 864e5); };
   const isFull = days(full) <= days(fresh), n = isFull ? days(full) : days(fresh);
-  const name = isFull ? t("Full moon", "Luna llena") : t("New moon", "Luna nueva");
-  return n <= 0 ? t(`${name} tonight`, `${name} esta noche`) : n === 1 ? t(`${name} tomorrow`, `${name} mañana`) : t(`${name} in ${n} days`, `${name} en ${n} días`);
+  const name = isFull ? t("Full moon", "Luna llena") : t("New moon", "Luna nueva"), at = new Date(isFull ? full : fresh);
+  // On the day itself: the hour, and the sign it happens in, which may not be the one she's in this morning.
+  if (n <= 0) { const clock = at.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" }), where = moonSignAt(at), late = at.getHours() >= 18; return t(`${name} in ${where} ${late ? "tonight" : "today"}, ${clock}`, `${name} en ${sign(where)} ${late ? "esta noche" : "hoy"}, ${clock}`); }
+  return n === 1 ? t(`${name} tomorrow`, `${name} mañana`) : t(`${name} in ${n} days`, `${name} en ${n} días`);
 }
 
 export default function Today({ profile, entries, whole, onSaved, onPatch, onDeleted, letters, notice, onNotice }: { letters: Letter[] | null; notice?: string | null; onNotice?: () => void; profile: Profile | null; entries: Entry[]; whole: boolean; onSaved: (e: Entry) => void; onPatch: Patch; onDeleted: (id: string) => void }) {
@@ -114,6 +116,7 @@ export default function Today({ profile, entries, whole, onSaved, onPatch, onDel
           <div className="why">
             <p className="sky">{skyLine()}{s.eclipse ? ` ${eclipseText(s.eclipse)}.` : ""}</p>
             {s.transits?.[0] && <p className="sky">{t(`${s.transits[0].planet} ${s.transits[0].aspect} your natal ${s.transits[0].natal}.`, `${planet(s.transits[0].planet)} ${aspect(s.transits[0].aspect)} tu ${planet(s.transits[0].natal)} natal.`)}</p>}
+            <a className="link" href="#moon">{t("How the moon works ›", "Cómo funciona la luna ›")}</a>
             {reading.sources.length > 0 && <p className="reading-src">{t("From", "De")} {reading.sources.map((s) => `“${s}”`).join(", ")}</p>}
           </div>
         </>}

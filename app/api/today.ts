@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CHARACTER } from "./_character.js";
 import { chartContext } from "../src/lib/sky.js";
-import { client, MODEL, json, enter, failed, line, textOf, clip, entriesIn, profileIn, searchLibrary, skyIn, zone } from "./_shared.js";
+import { client, MODEL, json, enter, failed, line, textOf, clip, entriesIn, profileIn, searchLibrary, skyIn, when, zone } from "./_shared.js";
 
 // Diane's reading of today's sky for one person: their chart, today's transits and moon, their recent days.
 const RULES = `
@@ -42,7 +42,7 @@ async function handle(req: Request) {
   const context = [
     `User: ${profile.name}. Born ${profile.birth_date}${profile.birth_time ? ` at ${profile.birth_time}` : " (time unknown)"} in ${profile.birth_place?.name}.`,
     chartContext(profile.chart, profile.birth_place),
-    `Sky today: ${sky.phase} (${Math.round(sky.illumination * 100)}% lit) in ${sky.moonSign}; Sun in ${sky.sunSign}; next full moon ${String(sky.nextFull).slice(0, 10)}, next new moon ${String(sky.nextNew).slice(0, 10)}${sky.retrograde?.length ? `; retrograde: ${sky.retrograde.join(", ")}` : ""}.${sky.eclipse ? ` ${sky.eclipse}.` : ""}`,
+    `Sky today: ${sky.phase} (${Math.round(sky.illumination * 100)}% lit) in ${sky.moonSign}${sky.nextSign && sky.nextSignAt ? ` (she enters ${sky.nextSign} ${when(sky.nextSignAt, tz)}; one sign at a time, no blending)` : ""}; Sun in ${sky.sunSign}; next full moon ${when(sky.nextFull, tz)}${sky.fullSign ? ` in ${sky.fullSign}` : ""}, next new moon ${String(sky.nextNew).slice(0, 10)}${sky.retrograde?.length ? `; retrograde: ${sky.retrograde.join(", ")}` : ""}.${sky.eclipse ? ` ${sky.eclipse}.` : ""}`,
     top.length ? `Transits to their chart today, tightest first: ${top.map((t) => `${t.planet} ${t.aspect} natal ${t.natal} (${t.orb}°)`).join("; ")}.` : "No tight transits to their chart today; read the moon instead.",
     shelf.length ? `From your library (keyword matches, may not fit):\n${shelf.map((p) => `[${p.title}${p.author ? `, ${p.author}` : ""}] "${p.text.slice(0, 1200)}"`).join("\n\n")}` : "",
     recent.length ? `Their recent entries:\n${recent.slice(0, 12).map((e) => line(e, tz)).join("\n")}` : "No entries yet.",

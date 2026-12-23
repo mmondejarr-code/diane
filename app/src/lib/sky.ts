@@ -237,3 +237,13 @@ export function turnsFrom(now: Date) {
   const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return { full: A.SearchMoonPhase(180, day, 40)!.date.toISOString(), fresh: A.SearchMoonPhase(0, day, 40)!.date.toISOString() };
 }
+
+// When the Moon leaves the sign it's in, to the minute, and which sign comes next. A stay lasts about two and a half days.
+export function nextIngress(from = new Date()): { at: Date; sign: string } {
+  const now = signOf(longitude("Moon", from));
+  let a = from.getTime(), b = a;
+  do { a = b; b += 3 * 3600e3; } while (signOf(longitude("Moon", new Date(b))) === now);
+  while (b - a > 30e3) { const m = (a + b) / 2; if (signOf(longitude("Moon", new Date(m))) === now) a = m; else b = m; }
+  return { at: new Date(b), sign: signOf(longitude("Moon", new Date(b))) };
+}
+export const moonSignAt = (iso: string | Date) => signOf(longitude("Moon", new Date(iso)));

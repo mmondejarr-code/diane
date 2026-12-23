@@ -520,3 +520,27 @@ html[data-sheet="auth"] .field:autofill { -webkit-text-fill-color: #F6E7D6; care
 .capture > .row:has(.way) { align-items: flex-start; }
 .way { width: 128px; }
 .capture .thread .lang { margin: 0; }
+
+/* ---------- how the moon works ---------- */
+.sky-label { text-decoration: none; }
+.sky-label b i { font: 600 13px var(--label); opacity: .7; }
+.sky-label small { display: block; font: 500 12px var(--label); letter-spacing: 0; text-transform: none; margin-top: 5px; }
+.sky-moon { position: absolute; right: 42px; top: calc(var(--safe-t) + 24px); width: 96px; height: 96px; border-radius: 50%; }
+html:not([data-sheet="low"]) .sky-moon, html[data-lift] .sky-moon { right: 12px; top: var(--safe-t); width: 60px; height: 60px; }
+html[data-sheet="auth"] .sky-moon { display: none; }
+.moon-page { text-align: left; }
+.dial { display: block; width: 100%; max-width: 310px; margin: 14px auto 0; }
+.dial .deep { fill: #1A1310; } .dial .wedge { fill: #2B201B; stroke: #1A1310; stroke-width: 2; transition: fill .3s; }
+.dial .wedge.here { fill: #C2552F; } .dial .wedge.its { fill: #6B4A2C; }
+.dial .zod { font: 17px "Noto Sans Symbols", var(--label); fill: #F6E7D6; text-anchor: middle; dominant-baseline: central; }
+.dial .orbit { fill: none; stroke: rgba(246, 231, 214, .22); stroke-dasharray: 2 5; } .dial .ray { stroke: rgba(246, 231, 214, .28); }
+.dial .sun { fill: #F0B45A; stroke: rgba(240, 180, 90, .3); stroke-width: 7; } .dial .far { fill: #3A2C24; } .dial .near { fill: #F2D9B8; } .dial .edge { fill: none; stroke: #F2D9B8; stroke-width: 1; } .dial .you { fill: #E0623F; stroke: #F6E7D6; stroke-width: 1.5; }
+.moon-now { display: flex; gap: 16px; align-items: center; margin: 6px 0 12px; min-height: 104px; }
+.moon-now .fine { margin-top: 2px; } .mn-sign { font: 600 22px/1.2 var(--serif); }
+.month { margin-top: 18px; }
+.stays { position: relative; display: flex; height: 34px; border-radius: 10px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.stays span { display: grid; place-items: center; font: 14px "Noto Sans Symbols", var(--label); color: var(--mute); border-right: 1px solid var(--line); overflow: hidden; }
+.stays span.on { background: var(--accent); color: var(--on-accent); }
+.stays i { position: absolute; top: -6px; width: 11px; height: 11px; border-radius: 50%; translate: -50% 0; border: 1.5px solid var(--ink); background: #F2D9B8; } .stays i.fresh { background: #3A2C24; }
+.month input { padding: 0; border: 0; background: none; height: 44px; margin: 0; }
+.moon-page .filters { flex-wrap: wrap; }

@@ -79,11 +79,12 @@ export const profileIn = (p: any) => (p && typeof p === "object" ? { ...p, name:
 export const skyIn = (s: any) => (s && typeof s === "object" ? {
   phase: clip(s.phase, 40), illumination: Number(s.illumination) || 0, moonSign: clip(s.moonSign, 20), sunSign: clip(s.sunSign, 20), nextFull: clip(s.nextFull, 30), nextNew: clip(s.nextNew, 30),
   retrograde: list(s.retrograde, 5).map((x) => clip(x, 20)), eclipse: clip(s.eclipse, 80),
+  nextSign: clip(s.nextSign, 20), nextSignAt: clip(s.nextSignAt, 30), fullSign: clip(s.fullSign, 20),
   transits: list(s.transits, 8).map((x) => ({ planet: clip(x?.planet, 20), aspect: clip(x?.aspect, 20), natal: clip(x?.natal, 20), orb: Number(x?.orb) || 0 })),
 } : null);
 export const spanish = (lang: unknown) => /^(es|spanish)/i.test(String(lang ?? ""));
 
-const when = (iso: string, tz?: string) =>
+export const when = (iso: string, tz?: string) =>
   new Date(iso).toLocaleString("en-US", { timeZone: tz, weekday: "short", year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 export function line(e: EntryIn, tz?: string, withReply = false) {
