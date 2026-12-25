@@ -6,7 +6,7 @@ import type { Reminders } from "./when";
 import { wordsFor } from "./words";
 
 // The lucid dreaming practice: off until you ask for it. Kept with your account, like the rest of what's yours.
-export interface Practice { since: string; nights: string[] } // nights: the dreams where you knew
+export interface Practice { since: string; nights: string[]; bed?: string } // nights: the dreams where you knew
 export const practice = () => device.get<Practice | null>("lucid", null);
 export const setPractice = (p: Practice | null) => { if (p) device.set("lucid", p); else device.del("lucid"); };
 export const stepOf = (p: Practice) => Math.min(3, Math.floor((Date.now() - +new Date(p.since)) / (7 * 864e5)));
