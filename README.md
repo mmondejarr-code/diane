@@ -51,6 +51,7 @@ Diane draws on these thinkers and traditions. Each line names what she takes. Ju
 **How she reads dreams**
 - **James Hillman:** stick to the image; let it speak before explaining it.
 - **Marie-Louise von Franz:** dreams, fairy tales, and the symbolism of numbers.
+- **Joseph Campbell:** the hero's journey as an image for a stretch of life: the call you keep refusing, the threshold, the helpers, the descent, the return with something to share. One map among many, never a script: she names a stage only when the record shows it, and plenty of lives don't follow it.
 - **Fritz Perls (Gestalt):** speak as each part of the dream ("I am the house...").
 - **Tibetan dream yoga** and **Stephen LaBerge:** recognizing the dream while dreaming, by centuries of practice and by lab evidence.
 - **Ibn Arabi:** the "imaginal world," a real in-between realm where dreams happen.
