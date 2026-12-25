@@ -43,3 +43,18 @@ self.addEventListener("fetch", (ev) => {
   const type = url.host === "fonts.googleapis.com" || url.host === "fonts.gstatic.com";
   if (mine || type) ev.respondWith(caches.match(req, ANY).then((hit) => hit ?? fetch(req).then((r) => keep(req, r))));
 });
+
+// Reminders for the lucid dreaming practice. The words come from the server and never from the journal.
+self.addEventListener("push", (ev) => {
+  let d = {}; try { d = ev.data.json(); } catch { /* an empty one still has to show something */ }
+  ev.waitUntil(self.registration.showNotification("Diane", { body: d.body || "✦", tag: d.tag || "diane", renotify: true, icon: "/icons/icon-192.png", data: { to: d.to || "/" } }));
+});
+self.addEventListener("notificationclick", (ev) => {
+  ev.notification.close();
+  const to = new URL(ev.notification.data?.to || "/", location.origin).href;
+  ev.waitUntil((async () => {
+    const open = (await self.clients.matchAll({ type: "window", includeUncontrolled: true }))[0];
+    if (!open) return self.clients.openWindow(to);
+    await open.focus(); open.postMessage({ go: new URL(to).hash });
+  })());
+});

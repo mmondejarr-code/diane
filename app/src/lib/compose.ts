@@ -70,7 +70,7 @@ export const pendingRead = (id: string) => reading.get(id);
 const askApi = async (entry: Entry, profile: Profile | null) => {
   const recent = await listEntries(80);
   const said = [entry.text, ...(entry.thread ?? []).filter((t) => t.who === "you").map((t) => t.text)].join(" ");
-  return post("/api/diane", { entry: slim(entry), recent: recent.slice(0, 60).map(slim), profile, sky: entry.sky, tz, lang: lang(), library: searchLocal(said) });
+  return post("/api/diane", { entry: slim(entry), recent: recent.slice(0, 60).map(slim), profile, sky: entry.sky, tz, lang: lang(), lucid: entry.kind === "dream" && !!device.get<unknown>("lucid", null), library: searchLocal(said) });
 };
 
 // One turn from Diane: a reply, maybe a question, and the entry's signals read from the whole exchange.

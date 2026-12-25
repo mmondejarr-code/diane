@@ -3,7 +3,7 @@ import { device, watchDevice } from "./device";
 
 // What Diane has written for you is used from this device, so it's there at once, and kept with your account, so it's
 // there on your next phone too. The account's copy is the true one, except for changes made here that haven't reached it.
-const KEPT = /^(patterns|ask|moons|note):/;
+const KEPT = /^((patterns|ask|moons|note):|lucid$)/;
 const WAITING = "keep:waiting", DONE = "keep:done"; // changes still to send; whether this device has met the account's copy
 let on = false, timer = 0;
 

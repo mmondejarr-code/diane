@@ -11,6 +11,7 @@ import Patterns from "./screens/Patterns";
 import You from "./screens/You";
 import Library from "./screens/Library";
 import NewPassword from "./screens/NewPassword";
+import Lucid from "./screens/Lucid";
 import MoonPage from "./screens/MoonPage";
 import Photo from "./screens/Photo";
 import Stickers, { CollageEditor } from "./screens/Stickers";
@@ -27,7 +28,7 @@ import { adoptOldKeys, setDeviceUser } from "./lib/device";
 import { t } from "./lib/i18n";
 
 const byDate = (xs: Entry[]) => [...xs].sort((a, b) => b.created_at.localeCompare(a.created_at));
-const ROUTES = /^(today|dream|entries|entry\/.+|patterns(\/.*)?|later(\/.+)?|moon|stickers|photo\/.+|collage\/.+|you|library)$/;
+const ROUTES = /^(today|dream|entries|entry\/.+|patterns(\/.*)?|later(\/.+)?|moon|lucid|stickers|photo\/.+|collage\/.+|you|library)$/;
 const route = () => { const r = location.hash.slice(1); return ROUTES.test(r) ? r : "today"; };
 
 // A sign-in or password link that failed comes back with the reason in the address. Say it in words and clean the address.
@@ -186,7 +187,7 @@ export default function App() {
   const gone = (id: string) => { changes.current++; deleted.current.add(id); setEntries((xs) => xs.filter((x) => x.id !== id)); };
   const removed = (id: string) => { gone(id); location.hash = "entries"; };
   const open = at.startsWith("entry/") ? entries.find((e) => e.id === at.slice(6)) : undefined;
-  const tab = at.startsWith("entry/") ? (cameFrom.current.startsWith("patterns") ? "patterns" : "entries") : at.startsWith("patterns") ? "patterns" : at.startsWith("later") || at === "moon" ? "today" : /^(stickers|photo|collage)/.test(at) ? "entries" : at;
+  const tab = at.startsWith("entry/") ? (cameFrom.current.startsWith("patterns") ? "patterns" : "entries") : at.startsWith("patterns") ? "patterns" : at.startsWith("later") || at === "moon" ? "today" : at === "lucid" ? "dream" : /^(stickers|photo|collage)/.test(at) ? "entries" : at;
   const changeLetters = (f: (xs: Letter[]) => Letter[]) => { changes.current++; setLetters((xs) => f(xs ?? [])); };
   const origin = cameFrom.current.startsWith("patterns/") ? { href: "#" + cameFrom.current, label: t("Pattern", "Patrón") } : { href: "#entries", label: t("Entries", "Entradas") };
   const me = <a className={"me" + (at === "you" || at === "library" ? " on" : "")} href={at === "you" ? "#today" : "#you"} aria-label={t("Settings", "Ajustes")}>{profile.name.trim()[0]?.toUpperCase() ?? "·"}</a>;
@@ -198,6 +199,7 @@ export default function App() {
       {open && <EntryView key={open.id} entry={open} entries={entries} profile={profile} back={origin} onPatch={patch} onDelete={removed} />}
       {at.startsWith("entry/") && !open && !whole && <main className="page"><p className="sub">{t("One moment…", "Un momento…")}</p></main>}
       {at.startsWith("entry/") && !open && whole && <main className="page"><p className="sub">{t("That entry isn't here anymore.", "Esa entrada ya no está.")}</p><a className="link" href="#entries">‹ {t("Entries", "Entradas")}</a></main>}
+      {at === "lucid" && <Lucid entries={entries} />}
       {at === "moon" && <MoonPage />}
       {at === "stickers" && <Stickers />}
       {at.startsWith("photo/") && <Photo key={at} id={at.slice(6)} />}

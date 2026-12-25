@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Moon from "../components/Moon";
+import { markLucid, practice, wasLucid } from "../lib/lucid";
 import Photos from "../components/Photos";
 import { deletePhotosOf } from "../lib/pictures";
 import Thread from "../components/Thread";
@@ -34,6 +35,7 @@ export default function EntryView({ entry, entries, profile, back, onPatch, onDe
   const [text, setText] = useState(shownText(entry));
   const [when, setWhen] = useState(local(entry.created_at));
   const [busy, setBusy] = useState(false);
+  const [lucid, setLucid] = useState(() => wasLucid(entry.id));
   const [err, setErr] = useState<string | null>(null);
   const edit = () => { setText(shownText(entry)); setWhen(local(entry.created_at)); setErr(null); setEditing(true); };
   const s = entry.sky;
@@ -85,6 +87,7 @@ export default function EntryView({ entry, entries, profile, back, onPatch, onDe
       ) : (
         <p className="text big">{shownText(entry)}</p>
       )}
+      {entry.kind === "dream" && practice() && <button className={"knew" + (lucid ? " on" : "")} aria-pressed={lucid} onClick={() => { markLucid(entry.id, !lucid); setLucid(!lucid); }}>{lucid ? "✦ " : "✧ "}{t("I knew I was dreaming", "Me di cuenta de que soñaba")}</button>}
       <Photos entry={entry.id} />
       <Thread entry={entry} profile={profile} onPatch={onPatch} />
 
