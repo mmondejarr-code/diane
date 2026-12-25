@@ -8,19 +8,6 @@ export function Pic({ p, alt = "", className }: { p: Picture; alt?: string; clas
     : <span className={"pic-wait " + (className ?? "")} style={{ aspectRatio: `${p.w} / ${p.h}` }}>{failed ? t("It didn't load", "No cargó") : ""}</span>;
 }
 
-// Two little prints, the front one with a moon over the hills, waiting for the real thing.
-const Prints = () => (
-  <svg viewBox="0 0 132 104" width="116" height="91" aria-hidden>
-    <g transform="rotate(-11 52 56)"><rect x="18" y="20" width="62" height="70" rx="3" className="print" /><rect x="23" y="25" width="52" height="48" className="dusk" /></g>
-    <g transform="rotate(7 76 52)">
-      <rect x="44" y="14" width="64" height="74" rx="3" className="print" /><rect x="49" y="19" width="54" height="51" className="night" />
-      <circle cx="87" cy="33" r="7" className="moonlet" /><circle cx="60" cy="29" r="1.1" className="moonlet" /><circle cx="70" cy="37" r=".9" className="moonlet" />
-      <path d="M49 58 Q62 44 74 55 T103 51 V70 H49Z" className="hill" />
-    </g>
-    <circle cx="108" cy="82" r="14" className="plus" /><path d="M108 75.5v13M101.5 82h13" className="plus-line" />
-  </svg>
-);
-
 // The photos on one entry, and the way to add one.
 export default function Photos({ entry }: { entry: string }) {
   const shelf = useShelf(), pick = useRef<HTMLInputElement>(null);
@@ -43,7 +30,7 @@ export default function Photos({ entry }: { entry: string }) {
           <button className={"photo-more" + (busy ? " busy" : "")} onClick={() => pick.current?.click()} disabled={busy} aria-label={t("Add another photo", "Agregar otra foto")}><span aria-hidden>+</span></button>
         </div>
       ) : (
-        <button className={"prints" + (busy ? " busy" : "")} onClick={() => pick.current?.click()} disabled={busy}><Prints /><span>{busy ? t("Developing…", "Revelando…") : t("Add a photo", "Agregar una foto")}</span></button>
+        <button className={"way add-photo" + (busy ? " busy" : "")} onClick={() => pick.current?.click()} disabled={busy}><i><svg viewBox="0 0 24 24" aria-hidden><rect x="3.500" y="5" width="17" height="14" rx="2.500" /><circle cx="9" cy="10" r="1.500" /><path d="M4 17l4.500-4 3 2.500L15.500 11l5 5" /></svg></i>{busy ? t("Adding…", "Agregando…") : t("Add a photo", "Agregar foto")}</button>
       )}
       {err && <p className="err" role="alert">{t("That photo didn't save. Try again.", "Esa foto no se guardó, inténtalo otra vez.")}</p>}
     </div>

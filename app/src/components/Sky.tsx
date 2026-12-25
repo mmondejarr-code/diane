@@ -70,7 +70,9 @@ export default function Sky({ initial }: { initial?: string }) {
       const calm = now - t0 > 60e3;
       raf = requestAnimationFrame(frame);
       const sheet = document.documentElement.dataset.sheet ?? "low";
-      const goal = sheet !== "low" || document.documentElement.hasAttribute("data-lift") ? 1 : 0, moving = Math.abs(goal - k) > 0.002;
+      const up = sheet !== "low" || document.documentElement.hasAttribute("data-lift");
+      // On Today and Dreams the page also climbs when you scroll: the moon makes room at the same pace, and comes back down with it.
+      const goal = up ? 1 : Math.min(1, Math.max(0, scrollY / 190)), moving = Math.abs(goal - k) > 0.002;
       // Covered by the page, nobody is looking; holding still, once a second is plenty. A moving moon always gets every frame.
       if (!moving && drawnOnce && (scrollY > safe + 330 || (still.matches && now - last < 1000) || (calm && n++ % 3))) return;
       drawnOnce = true;
@@ -86,7 +88,7 @@ export default function Sky({ initial }: { initial?: string }) {
         g.fillStyle = `rgba(246,231,214,${a.toFixed(3)})`; g.beginPath(); g.arc(x, y, st.r, 0, 7); g.fill();
       }
       // Eased by time, not by frame: the moon keeps pace with the sheet on any screen.
-      k = still.matches || !moving ? goal : k + (goal - k) * (1 - Math.exp(-dt / 130));
+      k = still.matches || !moving ? goal : k + (goal - k) * (1 - Math.exp(-dt / (up ? 130 : 55)));
       // The sign's figure, between the moon's label and the mirror; it fades as the sheet rises over it.
       if (tonight.current.moonSign !== drawn) { drawn = tonight.current.moonSign; fig = figurePoints(drawn); }
       if (1 - k > 0.02) {

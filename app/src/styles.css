@@ -510,12 +510,8 @@ html[data-sheet="auth"] .field:autofill { -webkit-text-fill-color: #F6E7D6; care
 .way i { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--accent); box-shadow: var(--shadow), inset 0 0 0 1px var(--line); transition: transform .15s ease; }
 .way svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .way:active i { transform: scale(.94); }
-.prints { background: none; border: 0; padding: 8px 10px; margin: 4px auto 0; display: grid; justify-items: center; gap: 4px; color: var(--mute); font: 500 13px var(--label); -webkit-tap-highlight-color: transparent; }
-.prints svg { overflow: visible; filter: drop-shadow(0 3px 6px rgba(50, 25, 10, .22)); transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
-.prints:active svg { transform: scale(.96) rotate(-2deg); }
-.prints .print { fill: #FBF6EF; } .prints .dusk { fill: #C98A62; } .prints .night { fill: #2B201B; } .prints .moonlet { fill: #F2D9B8; } .prints .hill { fill: #AE4824; }
-.prints .plus { fill: var(--accent); stroke: var(--bg); stroke-width: 3; } .prints .plus-line { stroke: #FBF6EF; stroke-width: 2.2; stroke-linecap: round; }
-.prints.busy svg, .photo-more.busy { animation: fade 1.6s ease-in-out infinite; }
+.add-photo { margin: 6px auto 0; }
+.way.busy i, .photo-more.busy { animation: fade 1.6s ease-in-out infinite; }
 .photo-more { flex: none; width: 104px; height: 150px; border-radius: 14px; border: 1.5px dashed color-mix(in srgb, var(--accent) 55%, transparent); background: none; color: var(--accent); font: 300 34px/1 var(--label); }
 .capture > .row:has(.way) { align-items: flex-start; }
 .way { width: 128px; }
@@ -544,3 +540,6 @@ html[data-sheet="auth"] .sky-moon { display: none; }
 .stays i { position: absolute; top: -6px; width: 11px; height: 11px; border-radius: 50%; translate: -50% 0; border: 1.5px solid var(--ink); background: #F2D9B8; } .stays i.fresh { background: #3A2C24; }
 .month input { padding: 0; border: 0; background: none; height: 44px; margin: 0; }
 .moon-page .filters { flex-wrap: wrap; }
+/* On Today and Dreams the mirror climbs with the page and would sit on this line. */
+.sky-label small { transition: opacity .25s; }
+html[data-scrolling][data-sheet="low"] .sky-label small, html[data-lift][data-sheet="low"] .sky-label small { opacity: 0; }
