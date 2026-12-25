@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CHARACTER } from "./_character.js";
 import { chartContext } from "../src/lib/sky.js";
-import { SB, client, MODEL, json, enter, failed, line, textOf, clip, entriesIn, entryIn, list, profileIn, consult, skyIn, spanish, zone, type Passage } from "./_shared.js";
+import { SB, client, MODEL, json, enter, failed, line, clip, entriesIn, entryIn, list, profileIn, consult, skyIn, spanish, zone, type Passage } from "./_shared.js";
 
 const RULES = `
 ## In the app
@@ -69,6 +69,10 @@ const schema = {
 // Claude can take more than the default 10 seconds to think.
 export const config = { maxDuration: 60 };
 
+// Her reply as far as it has been written, out of JSON that isn't finished yet.
+const REPLY = /^\s*\{\s*"reply"\s*:\s*"((?:[^"\\]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*)/;
+const soFar = (raw: string): string => { try { return JSON.parse(`"${REPLY.exec(raw)?.[1] ?? ""}"`); } catch { return ""; } };
+
 // Any error, anywhere in the handler, comes back as a readable message instead of a bare 500.
 export const POST = (req: Request) => handle(req).catch((e) => failed(e));
 
@@ -84,19 +88,24 @@ async function handle(req: Request) {
   const said = [entry.text, ...(entry.thread ?? []).filter((t) => t.who === "you").map((t) => t.text)].join(" ");
   const known = [...(entry.signals?.themes ?? []), ...(entry.signals?.symbols ?? [])]; // already in English
   const own: Passage[] = SB().url ? [] : list(body.library, 4).map((p) => ({ title: clip(p?.title, 200), author: clip(p?.author, 200), page: Number(p?.page) || null, text: clip(p?.text, 1200) }));
-  const shelf = own.length ? own : await consult(said, known);
+  const had = list(body.angles, 4).map((ws) => list(ws, 10).map((w) => clip(w, 40)).filter(Boolean)).filter((ws) => ws.length);
 
-  const context = [
-    profile ? `User: ${profile.name}. Born ${profile.birth_date}${profile.birth_time ? ` at ${profile.birth_time}` : " (time unknown)"} in ${profile.birth_place?.name}.${profile.chart?.planets ? `\n${chartContext(profile.chart, profile.birth_place)}` : ""}` : "",
-    sky ? `Sky now: ${sky.phase} (${Math.round(sky.illumination * 100)}% lit) in ${sky.moonSign}; Sun in ${sky.sunSign}; next full moon ${sky.nextFull.slice(0, 10)}, next new moon ${sky.nextNew.slice(0, 10)}${sky.retrograde?.length ? `; retrograde: ${sky.retrograde.join(", ")}` : ""}.${sky.eclipse ? ` ${sky.eclipse}.` : ""}${sky.transits?.length ? `\nTransits to their natal chart now (computed, exact): ${sky.transits.slice(0, 8).map((t) => `${t.planet} ${t.aspect} natal ${t.natal} (${t.orb}°)`).join("; ")}.` : ""}` : "",
-    body.lucid === true && entry.kind === "dream" ? "They chose to practice lucid dreaming. When it fits this dream, you may point out the moment that could have told them it was a dream, or ask whether they suspected it. Never as a test they failed." : "",
-    `Total entries so far: ${recent.length + 1}.`,
-    shelf.length ? `From your library (found by theme; some may not fit):\n${shelf.map((p) => `[${p.title}${p.author ? `, ${p.author}` : ""}${p.page ? `, p. ${p.page}` : ""}] "${p.text.slice(0, 1200)}"`).join("\n\n")}` : "",
-    recent.length ? `Recent entries:\n${recent.slice(0, 60).map((e) => line(e, tz, true)).join("\n\n")}` : "No earlier entries: this is the first one.",
-  ].filter(Boolean).join("\n\n");
+  // One turn from her. `say` hears the reply as she writes it.
+  const turn = async (say?: (text: string) => void, stop?: AbortSignal) => {
+    const start = Date.now(), since = () => ((Date.now() - start) / 1000).toFixed(1) + "s";
+    const { shelf, angles } = own.length ? { shelf: own, angles: [] } : await consult(said, known, 5, had);
+    const books = since(); let first = "";
 
-  try {
-    const msg = await client.beta.messages.create({
+    const context = [
+      profile ? `User: ${profile.name}. Born ${profile.birth_date}${profile.birth_time ? ` at ${profile.birth_time}` : " (time unknown)"} in ${profile.birth_place?.name}.${profile.chart?.planets ? `\n${chartContext(profile.chart, profile.birth_place)}` : ""}` : "",
+      sky ? `Sky now: ${sky.phase} (${Math.round(sky.illumination * 100)}% lit) in ${sky.moonSign}; Sun in ${sky.sunSign}; next full moon ${sky.nextFull.slice(0, 10)}, next new moon ${sky.nextNew.slice(0, 10)}${sky.retrograde?.length ? `; retrograde: ${sky.retrograde.join(", ")}` : ""}.${sky.eclipse ? ` ${sky.eclipse}.` : ""}${sky.transits?.length ? `\nTransits to their natal chart now (computed, exact): ${sky.transits.slice(0, 8).map((t) => `${t.planet} ${t.aspect} natal ${t.natal} (${t.orb}°)`).join("; ")}.` : ""}` : "",
+      body.lucid === true && entry.kind === "dream" ? "They chose to practice lucid dreaming. When it fits this dream, you may point out the moment that could have told them it was a dream, or ask whether they suspected it. Never as a test they failed." : "",
+      `Total entries so far: ${recent.length + 1}.`,
+      shelf.length ? `From your library (found by theme; some may not fit):\n${shelf.map((p) => `[${p.title}${p.author ? `, ${p.author}` : ""}${p.page ? `, p. ${p.page}` : ""}] "${p.text.slice(0, 1200)}"`).join("\n\n")}` : "",
+      recent.length ? `Recent entries:\n${recent.slice(0, 60).map((e) => line(e, tz, true)).join("\n\n")}` : "No earlier entries: this is the first one.",
+    ].filter(Boolean).join("\n\n");
+
+    const writing = client.beta.messages.stream({
       model: MODEL,
       max_tokens: 4000,
       betas: ["server-side-fallback-2026-07-01"],
@@ -104,10 +113,32 @@ async function handle(req: Request) {
       output_config: { effort: "low", format: { type: "json_schema", schema } },
       system: [{ type: "text", text: CHARACTER + "\n" + RULES, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: `${context}\n\nThe new entry${entry.thread?.length ? ", with its conversation so far" : ""}:\n${line(entry, tz, true)}${last ? "\n\nYou have asked all your questions for this entry. Close warmly now, with no question." : ""}` }],
-    });
-    if (msg.stop_reason === "refusal") return json({ reply: spanish(body.lang) ? "Aquí estoy. Cuéntame un poco más cuando quieras." : "I'm here. Tell me a little more when you're ready.", asks: false, signals: null });
-    const out = Out.safeParse(JSON.parse(textOf(msg)));
-    if (!out.success) return failed(out.error);
-    return json({ ...out.data, asks: out.data.asks && !last });
-  } catch (e) { return failed(e); }
+    }, { signal: stop });
+    let raw = "", told = "";
+    for await (const ev of writing) {
+      if (ev.type !== "content_block_delta" || ev.delta.type !== "text_delta") continue;
+      raw += ev.delta.text; first ||= since();
+      const now = say ? soFar(raw) : "";
+      if (now.length > told.length) { told = now; say!(now); }
+    }
+    const msg = await writing.finalMessage();
+    console.log(`diane: books ${books}, first words ${first || "none"}, done ${since()}, read from cache ${msg.usage.cache_read_input_tokens ?? 0}`); // times only, never words
+    if (msg.stop_reason === "refusal") return { reply: spanish(body.lang) ? "Aquí estoy. Cuéntame un poco más cuando quieras." : "I'm here. Tell me a little more when you're ready.", asks: false, signals: null };
+    const out = Out.parse(JSON.parse(raw));
+    return { ...out, asks: out.asks && !last, angles };
+  };
+
+  if (body.stream !== true) { try { return json(await turn()); } catch (e) { return failed(e); } }
+
+  // One JSON object to a line: { text } with the reply so far, then { done } with everything, or { error }.
+  const stop = new AbortController(), enc = new TextEncoder();
+  return new Response(new ReadableStream({
+    async start(out) {
+      const send = (x: unknown) => { if (!stop.signal.aborted) out.enqueue(enc.encode(JSON.stringify(x) + "\n")); };
+      try { send({ done: await turn((text) => send({ text }), stop.signal) }); }
+      catch (e) { if (!stop.signal.aborted) send(await failed(e).json()); }
+      if (!stop.signal.aborted) out.close();
+    },
+    cancel() { stop.abort(); },
+  }), { headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store, no-transform", "x-content-type-options": "nosniff" } });
 }

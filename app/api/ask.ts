@@ -31,7 +31,7 @@ async function handle(req: Request) {
   const pattern = patternIn(body.pattern);
   const q = String(question).trim().slice(0, 1000);
   if (!q || !pattern) return json({ error: "Ask me something.", code: "bad" }, 400);
-  const shelf = await consult(`A pattern in someone's journal: ${pattern.title ?? pattern.shown}. ${pattern.reading}\nTheir question: ${q}`, [], 4);
+  const { shelf } = await consult(`A pattern in someone's journal: ${pattern.title ?? pattern.shown}. ${pattern.reading}\nTheir question: ${q}`, [], 4);
   const dots = ["○○○", "●○○", "●●○", "●●●"];
   const context = [
     `Pattern (${pattern.kind}): "${pattern.title ?? pattern.shown}". In ${pattern.count} of ${pattern.pool} ${pattern.kind === "waking" ? "day entries" : "dreams"}.`,

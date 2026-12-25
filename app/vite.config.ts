@@ -19,7 +19,8 @@ const devApi = (): Plugin => ({
       const response: Response = await mod.POST(request);
       res.statusCode = response.status;
       response.headers.forEach((v, k) => res.setHeader(k, v));
-      res.end(Buffer.from(await response.arrayBuffer()));
+      if (response.body) for await (const part of response.body) res.write(part); // as it comes: her replies are streamed
+      res.end();
     });
   },
 });

@@ -23,7 +23,7 @@ import Lock from "./screens/Lock";
 import Offline from "./screens/Offline";
 import { lockSettings } from "./lib/lock";
 import { currentUser, getProfile, allEntries, firstPage, supabase, type Entry, type Profile } from "./lib/db";
-import { catchUp, type Patch } from "./lib/compose";
+import { catchUp, setJournal, type Patch } from "./lib/compose";
 import { adoptOldKeys, setDeviceUser } from "./lib/device";
 import { t } from "./lib/i18n";
 
@@ -71,6 +71,8 @@ export default function App() {
 
   // Changes to an entry that already exists. If it was deleted meanwhile, a late reply doesn't bring it back.
   const patch: Patch = (id, p) => { changes.current++; setEntries((xs) => byDate(xs.map((x) => (x.id === id ? { ...x, ...p } : x)))); };
+
+  useEffect(() => setJournal(entries), [entries]);
 
   // Who is here, and everything of theirs, shown only once it has all arrived. `quiet` refreshes behind what's on screen.
   async function load(quiet = false) {

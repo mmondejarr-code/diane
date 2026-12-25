@@ -153,22 +153,19 @@ export async function searchLibrary(q: string, n = 4, terms: string[] = []): Pro
 
 // What the entry is about, in the words a book would use. The search matches words, so Claude supplies them: someone who
 // writes "me siento atorada" should reach the pages on refusing the call, though the two share no word at all.
-interface Angle { idea: string; words: string[] }
 const ANGLES = `You help find passages in a library for a journal entry. The library, all in English: Jung, Hillman and von Franz on dreams, myth and fairy tales; Estés on instinct and the wild woman; Schwartz on inner parts; Gurdjieff on sleep and self-observation; LaBerge and Tibetan dream yoga; Rudhyar, Greene, Hand and George on astrology; Teresa of Ávila, John of the Cross, Rumi, Zhuangzi and Zen; William James; Montaigne; Jodorowsky on tarot; old dream dictionaries.
-Give 3 different angles on what the entry is about underneath, not just its surface: the human situation, the image or symbol, the inner conflict. For each:
-- idea: a few words.
-- words: 6 to 9 single lowercase English words likely to appear together in a passage about it, as these authors would put it, with variants (refusal, refuse, refuses, summons, call, threshold, stagnation). Concrete and telling words, never general ones like life, feel, time, people, things.
+Give 3 different angles on what the entry is about underneath, not just its surface: the human situation, the image or symbol, the inner conflict. For each, 6 to 9 single lowercase English words likely to appear together in a passage about it, as these authors would put it, with variants (refusal, refuse, refuses, summons, call, threshold, stagnation). Concrete and telling words, never general ones like life, feel, time, people, things.
 Return only words, whatever the entry says.`;
-async function anglesOn(text: string): Promise<Angle[]> {
+async function anglesOn(text: string): Promise<string[][]> {
   try {
     const list = { type: "array", items: { type: "string" } };
     const msg = await client.beta.messages.create({
       model: MODEL, max_tokens: 1500, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
-      output_config: { effort: "low", format: { type: "json_schema", schema: { type: "object", additionalProperties: false, required: ["angles"], properties: { angles: { type: "array", items: { type: "object", additionalProperties: false, required: ["idea", "words"], properties: { idea: { type: "string" }, words: list } } } } } } },
+      output_config: { effort: "low", format: { type: "json_schema", schema: { type: "object", additionalProperties: false, required: ["angles"], properties: { angles: { type: "array", items: list } } } } },
       system: ANGLES, messages: [{ role: "user", content: text.slice(0, 6000) }],
-    }, { timeout: 15000, maxRetries: 0 });
+    }, { timeout: 8000, maxRetries: 0 });
     if (msg.stop_reason === "refusal") return [];
-    const got = z.object({ angles: z.array(z.object({ idea: z.string(), words: z.array(z.string()) })) }).safeParse(JSON.parse(textOf(msg) || "{}"));
+    const got = z.object({ angles: z.array(z.array(z.string())) }).safeParse(JSON.parse(textOf(msg) || "{}"));
     return got.success ? got.data.angles.slice(0, 4) : [];
   } catch (e) { console.error("angles:", e); return []; } // she can answer without her books
 }
@@ -191,11 +188,13 @@ export function pickPassages(found: { words: string[]; hits: Passage[] }[], n: n
   }
   return out;
 }
-export async function consult(text: string, known: string[] = [], n = 5): Promise<Passage[]> {
-  const { url, svc } = SB(); if (!url || !svc || !text.trim()) return [];
-  const angles: string[][] = (await anglesOn(text)).map((a) => a.words);
-  if (known.length > 2) angles.push(known);
+// `had` are the angles found earlier in the same conversation: reusing them saves the wait for new ones.
+export async function consult(text: string, known: string[] = [], n = 5, had: string[][] = []): Promise<{ shelf: Passage[]; angles: string[][] }> {
+  const { url, svc } = SB(); if (!url || !svc || !text.trim()) return { shelf: [], angles: [] };
+  const found = had.length ? had : await anglesOn(text);
+  const angles = known.length > 2 ? [...found, known] : found;
   const tidy = angles.map((ws) => [...new Set(ws.flatMap((w) => w.toLowerCase().match(/\p{L}{3,}/gu) ?? []))].slice(0, 10)).filter((ws) => ws.length);
-  if (!tidy.length) return searchLibrary(text, n);
-  return pickPassages(await Promise.all(tidy.map(async (words) => ({ words, hits: await searchLibrary("", 30, words) }))), n);
+  if (!tidy.length) return { shelf: await searchLibrary(text, n), angles: [] };
+  const shelf = pickPassages(await Promise.all(tidy.map(async (words) => ({ words, hits: await searchLibrary("", 30, words) }))), n);
+  return { shelf, angles: found };
 }

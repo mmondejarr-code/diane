@@ -15,14 +15,36 @@ const TROUBLE: Record<string, () => string> = {
   limit: () => t("We've talked a lot this hour. Let me rest a little.", "Ya platicamos mucho en esta hora. Déjame descansar un rato."),
   size: () => t("That's too much at once, even for me.", "Es demasiado de una sola vez, hasta para mí."),
 };
-export async function post(path: string, body: unknown) {
+const lost = (j: any) => new Error(TROUBLE[j.code]?.() ?? (j.code ? null : j.error) ?? t("I lost the thread. Give me a minute.", "Se me fue el hilo. Dame un minuto."));
+const unheard = () => new Error(t("I can't hear you from here. Check the connection.", "No te escucho desde aquí. Revisa la conexión."));
+async function call(path: string, body: unknown): Promise<Response> {
   const token = await accessToken();
-  let r: Response;
-  try { r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body), signal: AbortSignal.timeout(75000) }); }
-  catch { throw new Error(t("I can't hear you from here. Check the connection.", "No te escucho desde aquí. Revisa la conexión.")); }
+  try { return await fetch(path, { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body), signal: AbortSignal.timeout(75000) }); }
+  catch { throw unheard(); }
+}
+export async function post(path: string, body: unknown) {
+  const r = await call(path, body);
   const j: any = await r.json().catch(() => ({})); // the platform's own error pages aren't JSON
-  if (!r.ok) throw new Error(TROUBLE[j.code]?.() ?? (j.code ? null : j.error) ?? t("I lost the thread. Give me a minute.", "Se me fue el hilo. Dame un minuto."));
+  if (!r.ok) throw lost(j);
   return j;
+}
+// The same, for an answer that arrives as it is written: a line for each stretch of it, and a last one with everything.
+async function postLive(path: string, body: object, onText: (text: string) => void) {
+  const r = await call(path, { ...body, stream: true });
+  if (!r.ok || !r.body || !r.headers.get("content-type")?.includes("ndjson")) { const j: any = await r.json().catch(() => ({})); if (!r.ok) throw lost(j); return j; }
+  const from = r.body.getReader(), dec = new TextDecoder();
+  for (let rest = ""; ;) {
+    const { done, value } = await from.read().catch(() => { throw unheard(); });
+    const lines = (rest + dec.decode(value, { stream: !done })).split("\n");
+    rest = lines.pop()!;
+    for (const l of lines) {
+      const j = JSON.parse(l);
+      if (j.done) return j.done;
+      if (j.error) throw lost(j);
+      onText(j.text);
+    }
+    if (done) throw lost({}); // it stopped before the end
+  }
 }
 
 // The same request made twice while the first is still on its way is one request.
@@ -67,24 +89,40 @@ const reading = new Map<string, Promise<Read>>();
 // Diane's reply on its way to this entry, if there is one: any screen that shows the entry can wait for it.
 export const pendingRead = (id: string) => reading.get(id);
 
-const askApi = async (entry: Entry, profile: Profile | null) => {
-  const recent = await listEntries(80);
+// Her words while she is still writing them, by entry. Thread shows them until the finished reply takes their place.
+const writing = new Map<string, string>(), watching = new Set<() => void>();
+export const writingFor = (id: string) => writing.get(id) ?? "";
+export const watchWriting = (f: () => void) => { watching.add(f); return () => { watching.delete(f); }; };
+const hear = (id: string, text: string) => { if (text) writing.set(id, text); else writing.delete(id); watching.forEach((f) => f()); };
+
+// The journal as the app already has it, newest first, so she doesn't wait for the database to send it again.
+let journal: Entry[] = [];
+export const setJournal = (entries: Entry[]) => { journal = entries; };
+// What she looked for in her library for an entry, kept while the app is open: the rest of that conversation uses it too.
+const looked = new Map<string, string[][]>();
+
+const askApi = async (entry: Entry, profile: Profile | null, onText?: (text: string) => void) => {
+  const recent = journal.length ? journal : await listEntries(80);
   const said = [entry.text, ...(entry.thread ?? []).filter((t) => t.who === "you").map((t) => t.text)].join(" ");
-  return post("/api/diane", { entry: slim(entry), recent: recent.slice(0, 60).map(slim), profile, sky: entry.sky, tz, lang: lang(), lucid: entry.kind === "dream" && !!device.get<unknown>("lucid", null), library: searchLocal(said) });
+  const body = { entry: slim(entry), recent: recent.slice(0, 60).map(slim), profile, sky: entry.sky, tz, lang: lang(), lucid: entry.kind === "dream" && !!device.get<unknown>("lucid", null), library: searchLocal(said), angles: entry.thread?.length ? looked.get(entry.id) : undefined };
+  const r = await (onText ? postLive("/api/diane", body, onText) : post("/api/diane", body));
+  if (r.angles?.length) looked.set(entry.id, r.angles);
+  return r;
 };
 
 // One turn from Diane: a reply, maybe a question, and the entry's signals read from the whole exchange.
 export function askDiane(entry: Entry, profile: Profile | null, onPatch: Patch): Promise<Read> {
   const going = reading.get(entry.id); if (going) return going;
+  hear(entry.id, "");
   const p = (async () => {
     try {
-      const { reply, asks, signals } = await askApi(entry, profile);
+      const { reply, asks, signals } = await askApi(entry, profile, (text) => hear(entry.id, text));
       const thread = [...(entry.thread ?? []), { who: "diane" as const, text: reply, at: new Date().toISOString() }];
       const patch = { thread, asking: !!asks, reply: entry.reply ?? reply, ...(signals ? { signals } : {}) };
       await updateEntry(entry.id, patch);
       onPatch(entry.id, patch);
       return { error: null };
-    } catch (e: any) { return { error: String(e?.message ?? e) }; }
+    } catch (e: any) { hear(entry.id, ""); return { error: String(e?.message ?? e) }; }
     finally { reading.delete(entry.id); }
   })();
   reading.set(entry.id, p);

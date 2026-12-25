@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useVoice, canListen } from "../lib/voice";
-import { answer, askDiane, doneForNow, pendingRead, type Patch } from "../lib/compose";
+import { answer, askDiane, doneForNow, pendingRead, watchWriting, writingFor, type Patch } from "../lib/compose";
 import LangSwitch from "./LangSwitch";
 import type { Entry, Profile } from "../lib/db";
 import { t } from "../lib/i18n";
@@ -14,6 +14,9 @@ export default function Thread({ entry, profile, onPatch, dark }: { entry: Entry
   const live = useRef(true);
   const turns = entry.thread?.length ? entry.thread : entry.reply ? [{ who: "diane" as const, text: entry.reply, at: "" }] : [];
   const waiting = turns[turns.length - 1]?.who !== "diane"; // your words are the last ones here
+  const words = useSyncExternalStore(watchWriting, () => writingFor(entry.id));
+  const coming = waiting && !!words;               // her reply, still being written
+  const shown = coming ? [...turns, { who: "diane" as const, text: words, at: "" }] : turns;
 
   function wait(p: Promise<{ error: string | null }>) {
     setBusy(true); setFailed(false);
@@ -36,8 +39,8 @@ export default function Thread({ entry, profile, onPatch, dark }: { entry: Entry
 
   return (
     <div className={"thread" + (dark ? " dark" : "")}>
-      {turns.map((t, i) => <p key={i} className={t.who === "diane" ? "reply" : "you"}>{t.text}</p>)}
-      {busy && <p className="listening">{t("Diane is reading…", "Diane está leyendo…")}</p>}
+      {shown.map((t, i) => <p key={i} className={t.who === "diane" ? "reply" : "you"}>{t.text}</p>)}
+      {busy && !coming && <p className="listening">{t("Diane is reading…", "Diane está leyendo…")}</p>}
       {failed && <p className="reply quiet">{t("Saved. I can't answer right now, but I have it.", "Guardado. Ahorita no puedo contestar, pero ya lo tengo.")}</p>}
       {waiting && !busy && <button className="link ask-again" onClick={() => wait(askDiane(entry, profile, onPatch))}>{t("Ask Diane to read it", "Pedirle a Diane que la lea")}</button>}
       {unsaved && !busy && <p className="err unsaved" role="alert">{t("It didn't save. Try again.", "No se guardó, inténtalo otra vez.")}</p>}
