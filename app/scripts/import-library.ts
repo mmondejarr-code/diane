@@ -24,10 +24,14 @@ async function db(path: string, init: RequestInit = {}) {
   return body ? JSON.parse(body) : null;
 }
 
+// Blavatsky's racial theories stay out (README, "How she uses them").
+const RACES = /\b(root-?\s?race|sub-?\s?race|(lower|inferior|superior|higher|savage|degenerate|senile|dying|extinct|negro|black|yellow|white|semitic|[aâ]ryan|turanian|atlantean|lemurian|third|fourth|fifth|sixth|seventh) races?|savage(s|ry)?|negro(es)?|hottentots?|bushm[ae]n|tasmanians?|papuans?|half-?animal|semi-?animal|sacred spark|karmic necessity|degenerate in spirit)/i;
+
 const shelf = new Set(((await db("library_sources?select=title")) as { title: string }[]).map((s) => s.title));
 for (const b of books) {
   if (shelf.has(b.title)) { console.log(`skip  ${b.title} (already on the shelf)`); continue; }
-  const passages = split([{ page: null, text: readFileSync(join(dir, b.file), "utf8") }]);
+  const all = split([{ page: null, text: readFileSync(join(dir, b.file), "utf8") }]);
+  const passages = b.author === "Helena Blavatsky" ? all.filter((p) => !RACES.test(p.text)) : all;
   const { file, ...meta } = b;
   const [source] = await db("library_sources", { method: "POST", body: JSON.stringify(meta) });
   for (let i = 0; i < passages.length; i += 200)

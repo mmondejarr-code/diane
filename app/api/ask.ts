@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CHARACTER } from "./_character.js";
-import { client, MODEL, json, enter, failed, line, textOf, clip, entriesIn, list, spanish, zone } from "./_shared.js";
+import { client, MODEL, json, enter, failed, line, textOf, consult, clip, entriesIn, list, spanish, zone } from "./_shared.js";
 
 // "Ask Diane about this": a short conversation about one pattern, grounded in its counts and its entries.
 const TASK = `
@@ -10,6 +10,7 @@ The user is asking about one of their patterns. The app counted it; you have its
 - When you lean on an entry, cite it right after the claim as [[id]], with its id from the list, so the app can link it.
 - If a finding is only Maybe, or the user reads more into it than the counts allow, say it could be chance.
 - The sky keeps meeting a pattern; it never causes it. A pattern is a part doing a job (IFS): be curious about it before clever.
+- You may be given passages from your library. When one sheds real light on the pattern, use its idea in your own words and name the author or title in passing; only what is actually in the passage, one book at most. It says something about people, never about whether the counts are true.
 - You may end with one question back, only when it would help.
 Answer as JSON: {"answer": "..."}.`;
 
@@ -30,11 +31,13 @@ async function handle(req: Request) {
   const pattern = patternIn(body.pattern);
   const q = String(question).trim().slice(0, 1000);
   if (!q || !pattern) return json({ error: "Ask me something.", code: "bad" }, 400);
+  const shelf = await consult(`A pattern in someone's journal: ${pattern.title ?? pattern.shown}. ${pattern.reading}\nTheir question: ${q}`, [], 4);
   const dots = ["○○○", "●○○", "●●○", "●●●"];
   const context = [
     `Pattern (${pattern.kind}): "${pattern.title ?? pattern.shown}". In ${pattern.count} of ${pattern.pool} ${pattern.kind === "waking" ? "day entries" : "dreams"}.`,
     pattern.findings.length ? pattern.findings.map((f) => `- ${dots[f.strength] ?? ""} ${f.text}`).join("\n") : "- No condition stands out yet.",
     pattern.reading ? `What you told the user before: "${pattern.reading}"` : "",
+    shelf.length ? `From your library (found by theme; some may not fit):\n${shelf.map((p) => `[${p.title}${p.author ? `, ${p.author}` : ""}] "${p.text.slice(0, 1200)}"`).join("\n\n")}` : "",
     "Entries:", entries.map((e) => line(e, tz)).join("\n\n"),
   ].filter(Boolean).join("\n");
   const messages = [

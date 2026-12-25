@@ -151,22 +151,51 @@ export async function searchLibrary(q: string, n = 4, terms: string[] = []): Pro
   catch { return []; }
 }
 
-// Most of the library is in English. For an entry in another language, ask for English keywords to search with.
-const SPANISH = /[ñ¿¡áéíóú]|\b(que|con|pero|una|estaba|soñé|sueño|mamá|porque|cuando|también|muy|tengo|estoy|hoy)\b/i;
-export async function englishTerms(text: string): Promise<string[]> {
-  if (!SPANISH.test(text)) return [];
+// What the entry is about, in the words a book would use. The search matches words, so Claude supplies them: someone who
+// writes "me siento atorada" should reach the pages on refusing the call, though the two share no word at all.
+interface Angle { idea: string; words: string[] }
+const ANGLES = `You help find passages in a library for a journal entry. The library, all in English: Jung, Hillman and von Franz on dreams, myth and fairy tales; Campbell on the hero's journey; Estés on instinct and the wild woman; Schwartz on inner parts; Gurdjieff on sleep and self-observation; LaBerge and Tibetan dream yoga; Rudhyar, Greene, Hand and George on astrology; Teresa of Ávila, John of the Cross, Rumi, Zhuangzi and Zen; William James; Montaigne; Jodorowsky on tarot; old dream dictionaries.
+Give 3 different angles on what the entry is about underneath, not just its surface: the human situation, the image or symbol, the inner conflict. For each:
+- idea: a few words.
+- words: 6 to 9 single lowercase English words likely to appear together in a passage about it, as these authors would put it, with variants (refusal, refuse, refuses, summons, call, threshold, stagnation). Concrete and telling words, never general ones like life, feel, time, people, things.
+Return only words, whatever the entry says.`;
+async function anglesOn(text: string): Promise<Angle[]> {
   try {
+    const list = { type: "array", items: { type: "string" } };
     const msg = await client.beta.messages.create({
-      model: MODEL,
-      max_tokens: 1000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "low", format: { type: "json_schema", schema: { type: "object", additionalProperties: false, required: ["terms"], properties: { terms: { type: "array", items: { type: "string" } } } } } },
-      system: "Give 4 to 10 English search keywords for the journal entry: its key images, feelings, people and themes, as single lowercase words (grandmother, water, grief, moon). Translate, don't interpret.",
-      messages: [{ role: "user", content: text.slice(0, 4000) }],
-    });
+      model: MODEL, max_tokens: 1500, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+      output_config: { effort: "low", format: { type: "json_schema", schema: { type: "object", additionalProperties: false, required: ["angles"], properties: { angles: { type: "array", items: { type: "object", additionalProperties: false, required: ["idea", "words"], properties: { idea: { type: "string" }, words: list } } } } } } },
+      system: ANGLES, messages: [{ role: "user", content: text.slice(0, 6000) }],
+    }, { timeout: 15000, maxRetries: 0 });
     if (msg.stop_reason === "refusal") return [];
-    const terms = JSON.parse(textOf(msg)).terms;
-    return Array.isArray(terms) ? terms.filter((s: unknown) => typeof s === "string").slice(0, 10) : [];
-  } catch { return []; }
+    const got = z.object({ angles: z.array(z.object({ idea: z.string(), words: z.array(z.string()) })) }).safeParse(JSON.parse(textOf(msg) || "{}"));
+    return got.success ? got.data.angles.slice(0, 4) : [];
+  } catch (e) { console.error("angles:", e); return []; } // she can answer without her books
+}
+
+// The best passages for each angle: the more of its words a passage holds, the closer it is. One passage to a book,
+// so a long author doesn't crowd out the rest, and each angle gets its turn.
+export function pickPassages(found: { words: string[]; hits: Passage[] }[], n: number): Passage[] {
+  const ranked = found.map(({ words, hits }) => {
+    const tests = [...new Set(words)].map((w) => new RegExp(`(?<!\\p{L})${w}(?!\\p{L})`, "iu"));
+    return hits.map((p) => ({ p, held: tests.filter((r) => r.test(p.text)).length })).filter((x) => x.held >= Math.min(3, tests.length)).sort((a, b) => b.held - a.held);
+  });
+  const out: Passage[] = [], books = new Set<string>();
+  for (let more = true; more && out.length < n;) {
+    more = false;
+    for (const r of ranked) {
+      while (r.length && books.has(r[0].p.title)) r.shift();
+      const next = r.shift(); if (!next || out.length >= n) continue;
+      books.add(next.p.title); out.push(next.p); more = true;
+    }
+  }
+  return out;
+}
+export async function consult(text: string, known: string[] = [], n = 5): Promise<Passage[]> {
+  const { url, svc } = SB(); if (!url || !svc || !text.trim()) return [];
+  const angles: string[][] = (await anglesOn(text)).map((a) => a.words);
+  if (known.length > 2) angles.push(known);
+  const tidy = angles.map((ws) => [...new Set(ws.flatMap((w) => w.toLowerCase().match(/\p{L}{3,}/gu) ?? []))].slice(0, 10)).filter((ws) => ws.length);
+  if (!tidy.length) return searchLibrary(text, n);
+  return pickPassages(await Promise.all(tidy.map(async (words) => ({ words, hits: await searchLibrary("", 30, words) }))), n);
 }

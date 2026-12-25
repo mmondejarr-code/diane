@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CHARACTER } from "./_character.js";
 import { chartContext } from "../src/lib/sky.js";
-import { SB, client, MODEL, json, enter, failed, line, textOf, clip, entriesIn, entryIn, list, profileIn, searchLibrary, skyIn, englishTerms, spanish, zone, type Passage } from "./_shared.js";
+import { SB, client, MODEL, json, enter, failed, line, textOf, clip, entriesIn, entryIn, list, profileIn, consult, skyIn, spanish, zone, type Passage } from "./_shared.js";
 
 const RULES = `
 ## In the app
@@ -29,7 +29,7 @@ Follow "Her questions". The entry may already have a conversation under it: your
 - Keep each message short: your reaction in a sentence, never a recap of what they said, then the question.
 
 ## Library
-You may be given passages from your library that share words with the entry. Use one only when it truly fits, name the book when you do ("as in *Title*"), and quote at most a sentence. Most of the library is in English: when you quote it in another language, translate the sentence yourself and keep the book's title as published. Most replies use none.
+You may be given passages from your library, found by the themes under the entry. Read them the way a well-read friend remembers a book: when one sheds real light, let it shape how you see the entry and what you ask, in your own words and in a single touch. You don't have to announce it. When a reply leans on an idea that belongs to one book, name the author or the title in passing ("Campbell would call that refusing the call"), and only for something that is actually in the passage you were given. Quote at most a sentence. Most of the library is in English: when you quote it in another language, translate the sentence yourself and keep the title as published. Never turn a reply into a lesson, never stack two books, and when nothing fits, or the moment is raw, leave the books closed.
 
 ## Signals
 Alongside the reply, read the new entry, including the user's answers in its conversation (not the older entries), for signals, used later to find patterns. Be literal: record only what the entry says or plainly shows.
@@ -84,14 +84,14 @@ async function handle(req: Request) {
   const said = [entry.text, ...(entry.thread ?? []).filter((t) => t.who === "you").map((t) => t.text)].join(" ");
   const known = [...(entry.signals?.themes ?? []), ...(entry.signals?.symbols ?? [])]; // already in English
   const own: Passage[] = SB().url ? [] : list(body.library, 4).map((p) => ({ title: clip(p?.title, 200), author: clip(p?.author, 200), page: Number(p?.page) || null, text: clip(p?.text, 1200) }));
-  const shelf = own.length ? own : await searchLibrary(said, 4, [...known, ...(await englishTerms(said))]);
+  const shelf = own.length ? own : await consult(said, known);
 
   const context = [
     profile ? `User: ${profile.name}. Born ${profile.birth_date}${profile.birth_time ? ` at ${profile.birth_time}` : " (time unknown)"} in ${profile.birth_place?.name}.${profile.chart?.planets ? `\n${chartContext(profile.chart, profile.birth_place)}` : ""}` : "",
     sky ? `Sky now: ${sky.phase} (${Math.round(sky.illumination * 100)}% lit) in ${sky.moonSign}; Sun in ${sky.sunSign}; next full moon ${sky.nextFull.slice(0, 10)}, next new moon ${sky.nextNew.slice(0, 10)}${sky.retrograde?.length ? `; retrograde: ${sky.retrograde.join(", ")}` : ""}.${sky.eclipse ? ` ${sky.eclipse}.` : ""}${sky.transits?.length ? `\nTransits to their natal chart now (computed, exact): ${sky.transits.slice(0, 8).map((t) => `${t.planet} ${t.aspect} natal ${t.natal} (${t.orb}°)`).join("; ")}.` : ""}` : "",
     body.lucid === true && entry.kind === "dream" ? "They chose to practice lucid dreaming. When it fits this dream, you may point out the moment that could have told them it was a dream, or ask whether they suspected it. Never as a test they failed." : "",
     `Total entries so far: ${recent.length + 1}.`,
-    shelf.length ? `From your library (keyword matches, may not fit):\n${shelf.map((p) => `[${p.title}${p.author ? `, ${p.author}` : ""}${p.page ? `, p. ${p.page}` : ""}] "${p.text.slice(0, 1200)}"`).join("\n\n")}` : "",
+    shelf.length ? `From your library (found by theme; some may not fit):\n${shelf.map((p) => `[${p.title}${p.author ? `, ${p.author}` : ""}${p.page ? `, p. ${p.page}` : ""}] "${p.text.slice(0, 1200)}"`).join("\n\n")}` : "",
     recent.length ? `Recent entries:\n${recent.slice(0, 60).map((e) => line(e, tz, true)).join("\n\n")}` : "No earlier entries: this is the first one.",
   ].filter(Boolean).join("\n\n");
 
