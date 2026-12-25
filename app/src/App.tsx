@@ -14,6 +14,7 @@ import NewPassword from "./screens/NewPassword";
 import MoonPage from "./screens/MoonPage";
 import Photo from "./screens/Photo";
 import Stickers, { CollageEditor } from "./screens/Stickers";
+import { fetchKeepsakes } from "./lib/keepsakes";
 import { loadShelf } from "./lib/pictures";
 import Later, { LetterView } from "./screens/Later";
 import { listLetters, type Letter } from "./lib/letters";
@@ -79,7 +80,7 @@ export default function App() {
       if (!u) { who.current = null; setDeviceUser(null); adoptOldKeys(); setUser(null); setProfile(null); setEntries([]); setBoot("ready"); return; }
       setDeviceUser(u.id); adoptOldKeys();
       let found: Letter[] | null = null;
-      const [p, e] = await Promise.all([getProfile(), firstPage(), listLetters().then((x) => { found = x; }).catch(() => {})]);
+      const [p, e] = await Promise.all([getProfile(), firstPage(), Promise.race([fetchKeepsakes().catch(() => {}), new Promise((ok) => setTimeout(ok, 3000))]), listLetters().then((x) => { found = x; }).catch(() => {})]);
       setLetters(found);
       if (quiet && changes.current !== before) return;
       if (who.current !== u.id || !quiet) loadShelf().catch((e) => console.warn(e));

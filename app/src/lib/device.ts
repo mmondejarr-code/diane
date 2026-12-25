@@ -6,17 +6,21 @@ export const setDeviceUser = (id: string | null | undefined) => { uid = id ?? ""
 export const lastUser = () => { uid ||= localStorage.getItem("diane:last") ?? ""; return !!uid; };
 const prefix = () => `diane:u:${uid}:`;
 
+// Told of every change, except the quiet ones.
+let watcher: ((k: string) => void) | null = null;
+export const watchDevice = (f: (k: string) => void) => { watcher = f; };
+
 export const device = {
   get<T>(k: string, fallback: T): T { try { const v = JSON.parse(localStorage.getItem(prefix() + k) ?? "null"); return (v ?? fallback) as T; } catch { return fallback; } },
   // Full storage or private browsing must never break what the person is doing.
-  set(k: string, v: unknown) { try { localStorage.setItem(prefix() + k, JSON.stringify(v)); } catch { /* it just isn't kept */ } },
-  del(k: string) { localStorage.removeItem(prefix() + k); },
+  set(k: string, v: unknown, quiet = false) { try { localStorage.setItem(prefix() + k, JSON.stringify(v)); } catch { /* it just isn't kept */ } if (!quiet) watcher?.(k); },
+  del(k: string, quiet = false) { localStorage.removeItem(prefix() + k); if (!quiet) watcher?.(k); },
   keys: () => Object.keys(localStorage).filter((k) => k.startsWith(prefix())).map((k) => k.slice(prefix().length)),
 };
 
 // Everything of this person's on this device, and the lock with it. Called on signing out and on deleting the account.
 export function clearDevice() {
-  device.keys().forEach(device.del);
+  device.keys().forEach((k) => device.del(k, true)); // only from here: the account keeps its copy
   for (const k of ["diane:lock", "diane:lock-tries", "diane:last"]) localStorage.removeItem(k);
 }
 

@@ -13,6 +13,10 @@ const SIGN_ES: Record<string, string> = {
 };
 export const sign = (s: string) => (ui === "es" ? SIGN_ES[s] ?? s : s);
 
+// The Moon strays a little from the zodiac, so a few other constellations can turn up behind her.
+const STARS_ES: Record<string, string> = { Scorpius: "Escorpio", Capricornus: "Capricornio", Ophiuchus: "Ofiuco", Orion: "Orión", Auriga: "Auriga", Sextans: "Sextante", Cetus: "Cetus", Corvus: "Corvus" };
+export const stars = (s: string) => (ui === "es" ? STARS_ES[s] ?? SIGN_ES[s] ?? s : s);
+
 const PHASE_ES: Record<string, string> = {
   "New moon": "Luna nueva", "Waxing crescent": "Luna creciente", "First quarter": "Cuarto creciente", "Waxing gibbous": "Gibosa creciente",
   "Full moon": "Luna llena", "Waning gibbous": "Gibosa menguante", "Last quarter": "Cuarto menguante", "Waning crescent": "Luna menguante",

@@ -154,3 +154,16 @@ drop policy if exists "own picture files" on storage.objects;
 create policy "own picture files" on storage.objects for all to authenticated
   using (bucket_id = 'pictures' and (storage.foldername(name))[1] = auth.uid()::text)
   with check (bucket_id = 'pictures' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ---------- what Diane wrote, kept with the account ----------
+-- Run once in the Supabase SQL editor.
+create table if not exists keepsakes (
+  user_id uuid not null references auth.users on delete cascade,
+  key text not null,
+  value jsonb not null,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, key)
+);
+alter table keepsakes enable row level security;
+drop policy if exists "own keepsakes" on keepsakes;
+create policy "own keepsakes" on keepsakes for all using (auth.uid() = user_id) with check (auth.uid() = user_id);

@@ -4,6 +4,7 @@ import { isAdmin } from "../lib/library";
 import { faceIdAvailable, lockOff, lockSettings, setLock } from "../lib/lock";
 import { deleteEverything, exportAll, signOut, unsaved, type Profile } from "../lib/db";
 import { placeChoice, setPlaceChoice } from "../lib/compose";
+import { sendKeepsakes } from "../lib/keepsakes";
 import { exportShelf, forgetLocalPictures } from "../lib/pictures";
 import { SIGNS } from "../lib/sky";
 import { locale, setUi, sign as signName, t, ui } from "../lib/i18n";
@@ -110,7 +111,7 @@ export default function You({ profile, onEditBirth }: { profile: Profile; onEdit
         <button className="set link-row" onClick={onEditBirth}>{t("Birth details", "Datos de nacimiento")}<span aria-hidden>›</span></button>
         <button className="set link-row" onClick={download}>{saving ? t("Gathering everything…", "Juntando todo…") : t("Export my entries", "Exportar mis entradas")}<span aria-hidden>›</span></button>
         {admin && <a className="set link-row" href="#library">{t("Library", "Biblioteca")}<span aria-hidden>›</span></a>}
-        <button className="set link-row" onClick={async () => { if (unsaved() && !confirm(t("There's something you wrote and didn't save. Signing out deletes it. Sign out anyway?", "Hay algo que escribiste y no guardaste. Si cierras sesión, se borra. ¿Cerrar de todos modos?"))) return; await signOut(); location.hash = ""; location.reload(); }}>{t("Sign out", "Cerrar sesión")}<span aria-hidden>›</span></button>
+        <button className="set link-row" onClick={async () => { if (unsaved() && !confirm(t("There's something you wrote and didn't save. Signing out deletes it. Sign out anyway?", "Hay algo que escribiste y no guardaste. Si cierras sesión, se borra. ¿Cerrar de todos modos?"))) return; await Promise.race([sendKeepsakes(), new Promise((ok) => setTimeout(ok, 4000))]); await signOut(); location.hash = ""; location.reload(); }}>{t("Sign out", "Cerrar sesión")}<span aria-hidden>›</span></button>
       </div>
       <button className="link danger delete" onClick={wipe}>{t("Delete my account and everything in it", "Borrar mi cuenta y todo lo que tiene")}</button>
       {err && <p className="err center" role="alert">{err}</p>}

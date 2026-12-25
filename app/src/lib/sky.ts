@@ -246,4 +246,7 @@ export function nextIngress(from = new Date()): { at: Date; sign: string } {
   while (b - a > 30e3) { const m = (a + b) / 2; if (signOf(longitude("Moon", new Date(m))) === now) a = m; else b = m; }
   return { at: new Date(b), sign: signOf(longitude("Moon", new Date(b))) };
 }
+// The constellation really behind the Moon. Signs are twelve equal slices counted from the March equinox; the star figures
+// they were named after have drifted almost a whole sign since, and come in all sizes.
+export const starsBehindMoon = (d: Date): string => { const e = A.EquatorFromVector(A.GeoMoon(d)); return A.Constellation(e.ra, e.dec).name; };
 export const moonSignAt = (iso: string | Date) => signOf(longitude("Moon", new Date(iso)));

@@ -196,7 +196,7 @@ export async function todaysReading(profile: Profile, entries: Entry[]): Promise
   return once(key, async () => {
     const recent = entries.slice(0, 12);
     const r = (await post("/api/today", { profile, sky: { ...skyAt(new Date(), profile.chart), ...moonAhead() }, recent: recent.map(slim), tz, lang: lang() })) as Reading;
-    device.keys().filter((k) => k.startsWith("reading:")).forEach(device.del); // keep only today's
+    device.keys().filter((k) => k.startsWith("reading:")).forEach((k) => device.del(k)); // keep only today's
     device.set(key, { ...r, ids: recent.map((e) => e.id) });
     return r;
   });
