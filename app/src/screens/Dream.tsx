@@ -13,7 +13,7 @@ export default function Dream({ profile, entries, onSaved, onPatch, onDeleted }:
       </>} />
       <a className="lucid-card" href="#lucid">
         <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden><path d="M4 26Q24 8 44 26Q24 42 4 26Z" /><circle cx="24" cy="25.500" r="7" /><path d="M27 21a5 5 0 1 0 1.500 7 6 6 0 0 1-1.500-7Z" className="crescent" /></svg>
-        <span><b>{on ? t(`Awake in the dream, week ${week}`, `Despertar en el sueño, semana ${week}`) : t("Awake in the dream", "Despertar en el sueño")}</b><small>{on ? t("Today's practice ›", "La práctica de hoy ›") : t("A lucid dreaming practice, if you want one ›", "Una práctica de sueños lúcidos, si quieres ›")}</small></span>
+        <span><b>{on ? t(`Awake in the dream, week ${week}`, `Despertar en el sueño, semana ${week}`) : t("Awake in the dream", "Despertar en el sueño")}</b><small>{on ? t("Today's practice ›", "La práctica de hoy ›") : t("A lucid dreaming practice ›", "Una práctica de sueños lúcidos ›")}</small></span>
       </a>
     </main>
   );
